@@ -667,6 +667,14 @@ svg .dot {
   transition: background-color 0.08s ease, transform 0.08s ease, opacity 0.2s ease;
 }
 
+/* Kalam draws capitals about 0.11em above the middle of their line box,
+   so nudge each letter down to sit visually centred on its die. */
+.tile .glyph,
+.sw-tile .glyph {
+  display: block;
+  transform: translateY(0.1em);
+}
+
 .tile .qu {
   font-size: 0.78em;
 }

@@ -236,11 +236,14 @@ function buildBoard() {
       "aria-label",
       `${label}, row ${Math.floor(i / size) + 1}, column ${(i % size) + 1}`,
     );
+    const glyph = document.createElement("span");
+    glyph.className = "glyph";
     if (t === "qu") {
-      b.innerHTML = `Q<span class="qu">u</span>`;
+      glyph.innerHTML = `Q<span class="qu">u</span>`;
     } else {
-      b.textContent = label;
+      glyph.textContent = label;
     }
+    b.append(glyph);
     frag.append(b);
     return b;
   });
