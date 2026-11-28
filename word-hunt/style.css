@@ -1049,10 +1049,12 @@ svg .dot {
 
 /* ---------- share ---------- */
 
+/* Pinned near the top, under the header: mobile browsers' bottom toolbars
+   (iPhone Safari, iPad in landscape) can hide anything pinned to the bottom. */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  top: calc(max(6px, env(safe-area-inset-top)) + 50px);
   z-index: 20;
   width: max-content;
   max-width: calc(100vw - 32px);
@@ -1065,18 +1067,28 @@ svg .dot {
   font-weight: 600;
   text-align: center;
   opacity: 0;
-  transform: translate(-50%, 12px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  visibility: hidden;
+  transform: translate(-50%, -8px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
   pointer-events: none;
 }
 
 .toast.show {
   opacity: 1;
+  visibility: visible;
   transform: translate(-50%, 0);
+  transition: opacity 0.12s ease, transform 0.12s ease;
 }
 
-.toast:empty {
+/* The share icon becomes a tick the moment the link is copied. */
+#btn-share .share-done,
+#btn-share.copied .share-icon {
   display: none;
+}
+
+#btn-share.copied .share-done {
+  display: block;
+  color: var(--good);
 }
 
 .share-url {
@@ -1391,6 +1403,17 @@ kbd {
   .found {
     grid-area: found;
     min-height: 0;
+  }
+
+  /* Keep the toast in the right-hand column, under the header buttons. */
+  .toast {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    transform: translateY(-8px);
+  }
+
+  .toast.show {
+    transform: none;
   }
 }
 
