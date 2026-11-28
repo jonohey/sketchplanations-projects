@@ -773,8 +773,8 @@ svg .dot {
 
 .trail .hint-line {
   stroke: var(--good);
-  stroke-opacity: 0.7;
-  stroke-width: 0.12;
+  stroke-opacity: 0.35;
+  stroke-width: 0.1;
   stroke-dasharray: 0.02 0.24;
 }
 
