@@ -5,7 +5,7 @@
 // AAC (.m4a) or MP3 at ~96 kbps is plenty for background listening.
 
 export const ARTIST = "Jono Hey";
-export const ARTIST_URL = "https://jonohey.bandcamp.com/";
+export const ARTIST_URL = "https://jonohey.com/music";
 
 export const TRACKS = [
   // From "After the Practice" (solo piano version) by Jono Hey.
