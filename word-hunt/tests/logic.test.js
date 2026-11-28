@@ -21,6 +21,7 @@ import {
   shareParams,
   readShareParams,
   minWordsOnBoard,
+  findAllPaths,
 } from "../src/logic.js";
 
 const tiny = makeDictionary(["cat", "cats", "coat", "quit", "quite", "tac"], ["Paris", "yeet"]);
@@ -169,4 +170,19 @@ test("the solver can leave out 3-letter words", () => {
   const sorted = { ...tiny, words: tiny.words.slice().sort() };
   assert.deepEqual(solve(board, 3, sorted, 4).sort(), ["quit", "quite"]);
   assert.ok(minWordsOnBoard(4, 4) < minWordsOnBoard(4, 3));
+});
+
+test("findAllPaths lists every route for a word", () => {
+  // e e
+  // e x
+  const tiles = ["e", "e", "e", "x"];
+  const paths = findAllPaths(tiles, 2, "eee");
+  assert.equal(paths.length, 6, "3 tiles in any order");
+  for (const p of paths) {
+    assert.ok(isValidPath(p, 2));
+    assert.equal(pathWord(tiles, p), "eee");
+  }
+  assert.equal(findAllPaths(tiles, 2, "eee", 4).length, 4, "respects the limit");
+  assert.deepEqual(findAllPaths(board, 3, "quit"), [[6, 4, 3]]);
+  assert.deepEqual(findAllPaths(board, 3, "coat"), []);
 });

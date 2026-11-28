@@ -305,3 +305,32 @@ export function readShareParams(search) {
     target: s && /^\d{1,4}$/.test(s) && Number(s) > 0 ? Number(s) : null,
   };
 }
+
+/**
+ * Every way to trace `word` on the board, up to `limit` paths (boards can
+ * hide a lot of routes for words with repeated letters). Each path is a list
+ * of tile indexes.
+ */
+export function findAllPaths(tiles, size, word, limit = 50) {
+  const out = [];
+  if (!word) return out;
+  const adj = neighbours(size);
+  const used = new Uint8Array(tiles.length);
+  const path = [];
+
+  const dfs = (cell, pos) => {
+    if (out.length >= limit) return;
+    const t = tiles[cell];
+    if (!word.startsWith(t, pos)) return;
+    used[cell] = 1;
+    path.push(cell);
+    const next = pos + t.length;
+    if (next === word.length) out.push(path.slice());
+    else for (const n of adj[cell]) if (!used[n]) dfs(n, next);
+    used[cell] = 0;
+    path.pop();
+  };
+
+  for (let i = 0; i < tiles.length && out.length < limit; i++) dfs(i, 0);
+  return out;
+}

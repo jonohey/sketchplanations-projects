@@ -13,6 +13,7 @@ import {
   pathWord,
   findPath,
   solve,
+  findAllPaths,
   shareParams,
   readShareParams,
 } from "./logic.js";
@@ -26,6 +27,7 @@ const els = {
   board: $("board"),
   trail: $("trail"),
   trailLine: $("trail-line"),
+  hintLine: $("hint-line"),
   current: $("current"),
   clock: $("clock"),
   play: document.querySelector(".play"),
@@ -177,6 +179,8 @@ function newBoard(size, minLen) {
 function newGame(shared = null) {
   cancelInput();
   closeDefinition();
+  clearHint();
+  pathCache.clear();
   if (!shared) clearShareLink();
   const size = shared ? shared.size : settings.size;
   const minWord = shared ? shared.minWord : minWordSetting();
@@ -374,7 +378,7 @@ function play(path) {
 
   if (word.length < game.minWord) {
     if (path.length > 1) {
-      flash(path, "bad", `Too short: ${game.minWord}+ letters`, `Too short, ${game.minWord} or more letters`);
+      flash(path, "bad", "Too short", `Too short, ${game.minWord} or more letters`);
     } else clearPath();
     return;
   }
@@ -403,7 +407,8 @@ function play(path) {
   }
 
   const points = kind === "word" ? scoreWord(word.length) : 0;
-  const entry = { kind, display, points, el: null };
+  // Keep the route the player traced, to show it again from the word list.
+  const entry = { kind, display, points, el: null, path: path.slice() };
   game.found.set(word, entry);
   game.score += points;
   addChip(word, entry);
@@ -491,6 +496,7 @@ function considerCell(i) {
 }
 
 els.board.addEventListener("pointerdown", (e) => {
+  clearHint();
   if (locked() || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
   input.rect = els.board.getBoundingClientRect();
   const i = cellAt(e.clientX, e.clientY, true);
@@ -906,6 +912,100 @@ for (const d of [els.help, els.settings, els.share, els.homeTip, els.confirmNew]
 
 $("btn-help").addEventListener("click", () => openDialog(els.help));
 $("btn-settings").addEventListener("click", () => openDialog(els.settings));
+
+// ------------------------------------------------------- word path hints
+// Hover over a word in the lists (or tab to it) to see where it is on the
+// grid: the route you traced, or the first route found for a missed word.
+
+let hintChip = null;
+let hintSaved = null; // the status line before the hint replaced it
+const pathCache = new Map(); // word -> all routes on this board
+
+function routesFor(word) {
+  if (!pathCache.has(word)) pathCache.set(word, findAllPaths(game.tiles, game.size, word, 50));
+  return pathCache.get(word);
+}
+
+function samePath(a, b) {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+function showHint(chip) {
+  if (input.dragging || input.path.length || timer.userPaused) return;
+  const word = chip.dataset.word.toLowerCase();
+  const routes = routesFor(word);
+  const traced = game.found.get(word)?.path;
+  const path = traced && routes.some((r) => samePath(r, traced)) ? traced : routes[0];
+  if (!path) return;
+  if (hintChip !== chip) clearHint();
+  hintChip = chip;
+
+  const on = new Set(path);
+  const ends = new Set([path[0], path[path.length - 1]]);
+  tileEls.forEach((el, i) => {
+    el.classList.toggle("hint", on.has(i));
+    el.classList.toggle("hint-end", ends.has(i));
+  });
+  const n = game.size;
+  els.hintLine.setAttribute(
+    "points",
+    path.map((i) => `${(i % n) + 0.5},${Math.floor(i / n) + 0.5}`).join(" "),
+  );
+  els.board.classList.add("hinting");
+  els.board.classList.toggle("hint-extra", Boolean(chip.closest("#extras")));
+
+  const others = routes.length - 1;
+  const more =
+    others <= 0
+      ? ""
+      : routes.length >= 50
+        ? "and 49+ other ways"
+        : `and ${others} other ${others === 1 ? "way" : "ways"}`;
+  if (!hintSaved) hintSaved = { cls: els.current.className, html: els.current.innerHTML };
+  els.current.className = "current hint-msg";
+  els.current.textContent = word.toUpperCase();
+  if (more) {
+    const span = document.createElement("span");
+    span.className = "hint-more";
+    span.textContent = more;
+    els.current.append(" ", span);
+  }
+  return more;
+}
+
+function clearHint(chip = null) {
+  if (!hintChip || (chip && chip !== hintChip)) return;
+  hintChip = null;
+  tileEls.forEach((el) => el.classList.remove("hint", "hint-end"));
+  els.hintLine.setAttribute("points", "");
+  els.board.classList.remove("hinting", "hint-extra");
+  if (hintSaved) {
+    els.current.className = hintSaved.cls;
+    els.current.innerHTML = hintSaved.html;
+    hintSaved = null;
+  }
+}
+
+els.found.addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "mouse") return; // touch has no hover; a tap opens the definition
+  const chip = e.target.closest(".chip");
+  if (chip) showHint(chip);
+});
+els.found.addEventListener("pointerout", (e) => {
+  const chip = e.target.closest(".chip");
+  if (chip && !chip.contains(e.relatedTarget)) clearHint(chip);
+});
+// Keyboard users get the same hint when they tab onto a word.
+els.found.addEventListener("focusin", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip || !chip.matches(":focus-visible")) return;
+  const more = showHint(chip);
+  if (more !== undefined) announce(`${chip.dataset.word} highlighted on the grid${more ? ", " + more : ""}`);
+});
+els.found.addEventListener("focusout", (e) => {
+  const chip = e.target.closest(".chip");
+  if (chip) clearHint(chip);
+});
 
 // ------------------------------------------------------------ definitions
 

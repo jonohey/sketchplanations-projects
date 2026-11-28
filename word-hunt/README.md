@@ -6,6 +6,9 @@ Trace words across a fresh toss of letter dice. Drag through touching tiles
 - Grids from 3×3 to 6×6, untimed or 1 / 2 / 3 minute timer
 - Mouse, touch or keyboard (type a word and press Enter, or arrow keys + Space)
 - Names and slang are recorded in blue but score nothing
+- Hover over (or tab to) a found or missed word to see its route on the grid:
+  the one you traced, or the first one found, with "and 3 other ways" when
+  there are more
 - Tap any found (or missed) word to see its definition, fetched from
   Wiktionary on demand. Inflections like "jumped" also show the base word
 - Share button copies a link to the current board (size, letters, timer and
