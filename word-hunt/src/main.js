@@ -1191,13 +1191,20 @@ function readShareLink() {
 
 let toastTimer = 0;
 function toast(text) {
+  // One timer only: a quick second toast must not be blanked by the first
+  // one's tidy-up.
   clearTimeout(toastTimer);
   els.toast.textContent = text;
   els.toast.classList.add("show");
-  toastTimer = setTimeout(() => {
-    els.toast.classList.remove("show");
-    setTimeout(() => (els.toast.textContent = ""), 250);
-  }, 2600);
+  toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+}
+
+let copiedTimer = 0;
+function markCopied() {
+  const btn = $("btn-share");
+  clearTimeout(copiedTimer);
+  btn.classList.add("copied");
+  copiedTimer = setTimeout(() => btn.classList.remove("copied"), 1800);
 }
 
 /** Older copy route, for browsers that block the async clipboard API. */
@@ -1228,6 +1235,7 @@ $("btn-share").addEventListener("click", async () => {
     copied = legacyCopy(link);
   }
   if (copied) {
+    markCopied();
     toast(
       game.score > 0
         ? `Link copied, with ${plural(game.score, "point")} to beat!`
