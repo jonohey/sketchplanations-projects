@@ -699,6 +699,54 @@ svg .dot {
   opacity: 1;
 }
 
+/* Showing where a word from the lists sits on the grid: green like a
+   word that's just been played, or blue for names and slang. */
+.tile.hint {
+  background: var(--flash-good);
+  color: var(--on-accent);
+}
+
+.board.hint-extra .tile.hint {
+  background: var(--flash-extra);
+}
+
+/* The first and last letters are a touch lighter, so the ends of the
+   route stand out at a glance. Mixing with white keeps the dark letters
+   at least as readable in every colour scheme. */
+.tile.hint.hint-end {
+  background: color-mix(in srgb, var(--flash-good) 62%, #ffffff);
+}
+
+.board.hint-extra .tile.hint.hint-end {
+  background: color-mix(in srgb, var(--flash-extra) 62%, #ffffff);
+}
+
+.board.hinting .tile:not(.hint) {
+  opacity: 0.75;
+}
+
+[data-theme="contrast"] .board.hinting .tile:not(.hint) {
+  opacity: 1;
+}
+
+.board.over .tile.hint {
+  opacity: 1;
+}
+
+.board.hint-extra .trail .hint-line {
+  stroke: var(--extra);
+}
+
+.current.hint-msg {
+  font-size: 1.35rem;
+}
+
+.current .hint-more {
+  font-size: 0.72em;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
 .board[data-flash="good"] .tile[aria-pressed="true"] { background: var(--flash-good); }
 .board[data-flash="bad"] .tile[aria-pressed="true"] { background: var(--flash-bad); }
 .board[data-flash="dup"] .tile[aria-pressed="true"] { background: var(--flash-dup); }
@@ -721,6 +769,13 @@ svg .dot {
   pointer-events: none;
   z-index: 2;
   overflow: visible;
+}
+
+.trail .hint-line {
+  stroke: var(--good);
+  stroke-opacity: 0.7;
+  stroke-width: 0.12;
+  stroke-dasharray: 0.02 0.24;
 }
 
 .trail polyline {
