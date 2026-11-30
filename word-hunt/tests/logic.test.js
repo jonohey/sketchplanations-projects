@@ -235,3 +235,12 @@ test("American words are flagged, not blocked", () => {
   const shipped = readFileSync(new URL("../words/us-words.txt", import.meta.url), "utf8");
   for (const w of ["faucet", "sidewalk", "zucchini"]) assert.match(shipped, new RegExp(`^${w}$`, "m"));
 });
+
+test("common modern first names are recognised as names", () => {
+  const extra = readFileSync(new URL("../words/extra.txt", import.meta.url), "utf8").split("\n");
+  const dict = makeDictionary(["harry"], extra);
+  for (const n of ["liam", "isla", "aisha", "muhammad", "arthur"]) {
+    assert.equal(lookup(dict, n).kind, "name", n);
+  }
+  assert.equal(lookup(dict, "harry").kind, "word", "names that are words still score");
+});

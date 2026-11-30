@@ -10,6 +10,8 @@
 //                /usr/share/dict/web2, which ships with macOS and BSDs.
 //   propernames  Defaults to /usr/share/dict/propernames.
 //   tools/places.txt Hand-written place and other proper names (in this repo).
+//   tools/first-names.txt Common first names from ONS baby-name data
+//                (see tools/build-names.py).
 //   tools/slang.txt  Hand-written list of informal words (in this repo).
 //
 // Outputs (in words/)
@@ -61,7 +63,12 @@ const addExtra = (display) => {
   extra.set(key, display);
 };
 
-for (const w of [...lines(join(here, "places.txt")), ...lines(web2Path), ...lines(namesPath)]) {
+for (const w of [
+  ...lines(join(here, "places.txt")),
+  ...lines(join(here, "first-names.txt")),
+  ...lines(web2Path),
+  ...lines(namesPath),
+]) {
   if (/^[A-Z][a-z]+$/.test(w)) addExtra(w);
 }
 for (const w of lines(join(here, "slang.txt"))) {
