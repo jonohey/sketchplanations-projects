@@ -809,8 +809,14 @@ svg .dot {
   min-height: 84px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-top: 2px dashed var(--line);
   padding-top: 8px;
+}
+
+.us-flag {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 0.8em;
+  margin-left: 0.25em;
+  vertical-align: 0.05em;
 }
 
 .empty {

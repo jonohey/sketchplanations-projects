@@ -137,6 +137,7 @@ test("share links carry the timer and the score to beat", () => {
     invalid: false,
     timer: 2,
     minWord: 3,
+    british: true,
     target: 23,
   });
 
@@ -185,4 +186,52 @@ test("findAllPaths lists every route for a word", () => {
   assert.equal(findAllPaths(tiles, 2, "eee", 4).length, 4, "respects the limit");
   assert.deepEqual(findAllPaths(board, 3, "quit"), [[6, 4, 3]]);
   assert.deepEqual(findAllPaths(board, 3, "coat"), []);
+});
+
+test("British English mode blocks American spellings", () => {
+  const dict = makeDictionary(["cat", "color", "colour", "tire"], [], {
+    usOnly: ["color"],
+    gbExtra: ["favourite"],
+  });
+  assert.equal(lookup(dict, "color", true).kind, "us");
+  assert.equal(lookup(dict, "color", false).kind, "word");
+  assert.equal(lookup(dict, "colour", true).kind, "word");
+  assert.equal(lookup(dict, "favourite", true).kind, "word", "British additions count");
+  assert.equal(lookup(dict, "favourite", false).kind, "word", "in both modes");
+  assert.ok(hasPrefix(dict.words, "favo"), "additions stay sorted for prefix search");
+
+  // c o l
+  // r o u
+  // x x x
+  const b = ["c", "o", "l", "r", "o", "u", "x", "x", "x"];
+  assert.deepEqual(solve(b, 3, dict, 3, true).includes("color"), false);
+  assert.deepEqual(solve(b, 3, dict, 3, false).includes("color"), true);
+});
+
+test("share links carry the spelling rule", () => {
+  const tiles = rollBoard(4);
+  assert.equal(readShareParams("?" + shareParams(tiles, 4, 0, 0, 4, true)).british, true);
+  assert.equal(readShareParams("?" + shareParams(tiles, 4, 0, 0, 4, false)).british, false);
+  // Links from before the option existed allowed American spellings.
+  assert.equal(readShareParams(`?b=${encodeBoard(tiles, 4)}&t=0&m=4`).british, false);
+});
+
+test("shipped spelling lists look right", () => {
+  const read = (f) => readFileSync(new URL(`../words/${f}`, import.meta.url), "utf8").split("\n");
+  const us = new Set(read("us-only.txt"));
+  const gb = new Set(read("gb-extra.txt"));
+  for (const w of ["color", "center", "realize", "traveled", "theater", "analyze"]) assert.ok(us.has(w), w);
+  for (const w of ["colour", "centre", "realise", "travelled", "program", "tire", "stipule"]) {
+    assert.ok(!us.has(w), `${w} should not be blocked`);
+  }
+  assert.ok(gb.has("favourite"));
+});
+
+test("American words are flagged, not blocked", () => {
+  const dict = makeDictionary(["faucet", "tap"], [], { usWords: ["# comment", "faucet", ""] });
+  assert.ok(dict.usWords.has("faucet"));
+  assert.ok(!dict.usWords.has("# comment"), "comment lines are ignored");
+  assert.equal(lookup(dict, "faucet", true).kind, "word", "still scores in British mode");
+  const shipped = readFileSync(new URL("../words/us-words.txt", import.meta.url), "utf8");
+  for (const w of ["faucet", "sidewalk", "zucchini"]) assert.match(shipped, new RegExp(`^${w}$`, "m"));
 });

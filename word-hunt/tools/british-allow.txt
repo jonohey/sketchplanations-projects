@@ -1,0 +1,12 @@
+# Words SCOWL pairs with a rare British variant (e.g. stipule/stipulae) that
+# are standard in British English too. These are never blocked as "American".
+aerometer
+aerometers
+areole
+areoles
+frena
+mucose
+stentor
+stentors
+stipule
+stipules

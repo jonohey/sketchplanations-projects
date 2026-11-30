@@ -27,6 +27,12 @@ Trace words across a fresh toss of letter dice. Drag through touching tiles
   and icons in `icons/` make the home-screen version open without browser bars
 - Reroll, or changing the grid, timer or 3-letter rule, first asks "Start a
   new board?" (Keep playing / New board), except once a game has finished
+- British English by default: American spellings (color, center, realize,
+  traveled) score nothing and go in the "No points" list with a 🇺🇸;
+  American words with a different British word (faucet, sidewalk, zucchini,
+  from the hand-picked `words/us-words.txt`) score as normal with a 🇺🇸.
+  Settings can turn British English off. Share links carry this as `en=gb`
+  or `en=any`
 - Words need 4+ letters by default; Settings can allow 3-letter words.
   Share links carry this rule (`m=3` or `m=4`) along with the board
 - Optional (Settings): show how many words are on the board and reveal the
@@ -60,6 +66,13 @@ static server, e.g. `python3 -m http.server` from the repo root.
 - Names: Webster's Second International and `propernames` from `/usr/share/dict`
   (public domain), plus `tools/places.txt`.
 - Slang: `tools/slang.txt`.
+- British/American spellings: built from [SCOWL / ESDB](https://github.com/en-wl/wordlist)
+  by Kevin Atkinson (see `words/SCOWL-COPYRIGHT.txt`) with
+  `python3 tools/build-spelling.py <scowl.db> <enable1.txt>`.
+  `words/us-only.txt` lists American spellings blocked in British mode (only
+  where a common British alternative exists; `tools/british-allow.txt` lists
+  exceptions). `words/gb-extra.txt` adds British spellings missing from
+  ENABLE (favourite, pyjama), which count in both modes.
 - Definitions: [Wiktionary](https://en.wiktionary.org/) (CC BY-SA), fetched
   live when a word is tapped; nothing is bundled.
 
