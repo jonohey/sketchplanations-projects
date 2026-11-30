@@ -355,16 +355,21 @@ function makeChip(display) {
   return li;
 }
 
-/** A small US flag; `label` is what screen readers hear instead. */
-function usFlag(label) {
+/** A small emoji badge after a word; `label` is what screen readers hear. */
+function badge(emoji, label) {
   const f = document.createElement("span");
-  f.className = "us-flag";
+  f.className = "badge-emoji";
   f.setAttribute("role", "img");
   f.setAttribute("aria-label", label);
   f.title = label;
-  f.textContent = "🇺🇸";
+  f.textContent = emoji;
   return f;
 }
+
+const usFlag = (label) => badge("🇺🇸", label);
+
+// A few names get a little extra something when found.
+const SPECIAL_NAMES = new Map([["jono", ["🏆", "Trophy: the maker of Word Hunt"]]]);
 
 function addChip(word, entry) {
   const li = makeChip(entry.display);
@@ -372,6 +377,8 @@ function addChip(word, entry) {
   if (entry.usWord || entry.kind === "us") {
     b.append(usFlag(entry.kind === "us" ? "American spelling" : "American word"));
   }
+  const special = entry.kind === "name" && SPECIAL_NAMES.get(word);
+  if (special) b.append(badge(...special));
   if (entry.kind === "word") {
     const pts = document.createElement("span");
     pts.className = "pts";
@@ -475,7 +482,15 @@ function play(path) {
     els.current.append(usFlag("American"), " US spelling, 0 points");
   } else {
     const what = kind === "name" ? "name" : "slang";
-    flash(path, "extra", `${display} — ${what}, no points`, `${display}: ${what}, no points`);
+    const special = kind === "name" && SPECIAL_NAMES.get(word);
+    if (special) {
+      flash(path, "extra", null, `${display}, ${special[1]}. A name, no points`);
+      els.current.className = "current msg extra";
+      els.current.textContent = display;
+      els.current.append(badge(...special), ` — ${what}, no points`);
+    } else {
+      flash(path, "extra", `${display} — ${what}, no points`, `${display}: ${what}, no points`);
+    }
   }
 }
 
