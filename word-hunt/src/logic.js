@@ -108,14 +108,26 @@ export function decodeWords(text) {
  * The dictionary: a sorted word array (for prefix search), a Set for exact
  * lookups, and the zero-point extras (lowercase → display form).
  */
-export function makeDictionary(words, extraLines = []) {
-  const set = new Set(words);
+export function makeDictionary(words, extraLines = [], spelling = {}) {
+  const { usOnly = [], gbExtra = [], usWords = [] } = spelling;
+  // British spellings the main list lacks (favourite, pyjama) count in both
+  // modes, so merge them in, keeping the list sorted for prefix search.
+  const added = gbExtra.map((w) => w.trim()).filter(Boolean);
+  const all = added.length ? [...new Set([...words, ...added])].sort() : words;
+  const set = new Set(all);
   const extras = new Map();
   for (const line of extraLines) {
     const w = line.trim();
     if (w) extras.set(w.toLowerCase(), w);
   }
-  return { words, set, extras };
+  const clean = (list) => list.map((w) => w.trim()).filter((w) => w && !w.startsWith("#"));
+  return {
+    words: all,
+    set,
+    extras,
+    usOnly: new Set(clean(usOnly)), // American spellings (color): no points in British mode
+    usWords: new Set(clean(usWords)), // American words (faucet): score, with a flag
+  };
 }
 
 /** Is any word in the sorted list starting with `prefix`? (binary search) */
@@ -131,12 +143,15 @@ export function hasPrefix(words, prefix) {
 }
 
 /**
- * Classify a word: "word" (scores), "name" (proper noun), "slang", or null.
- * Returns { kind, display }.
+ * Classify a word: "word" (scores), "name" (proper noun), "slang", "us" (an
+ * American spelling, when `british` is on), or null. Returns { kind, display }.
  */
-export function lookup(dict, word) {
+export function lookup(dict, word, british = false) {
   if (word.length < MIN_WORD) return { kind: null, display: word };
-  if (dict.set.has(word)) return { kind: "word", display: word };
+  if (dict.set.has(word)) {
+    if (british && dict.usOnly?.has(word)) return { kind: "us", display: word };
+    return { kind: "word", display: word };
+  }
   const extra = dict.extras.get(word);
   if (extra) {
     const kind = extra[0] !== extra[0].toLowerCase() ? "name" : "slang";
@@ -204,16 +219,17 @@ export function findPath(tiles, size, word, prefer = null) {
 
 /** Every scoring word on the board of at least `minLen` letters, sorted
  *  longest first then A–Z. */
-export function solve(tiles, size, dict, minLen = MIN_WORD) {
+export function solve(tiles, size, dict, minLen = MIN_WORD, british = false) {
   const adj = neighbours(size);
   const used = new Uint8Array(tiles.length);
   const found = new Set();
   const { words, set } = dict;
+  const blocked = british && dict.usOnly ? dict.usOnly : null;
 
   const dfs = (cell, prefix) => {
     const w = prefix + tiles[cell];
     if (!hasPrefix(words, w)) return;
-    if (w.length >= minLen && set.has(w)) found.add(w);
+    if (w.length >= minLen && set.has(w) && !blocked?.has(w)) found.add(w);
     used[cell] = 1;
     for (const n of adj[cell]) if (!used[n]) dfs(n, w);
     used[cell] = 0;
@@ -273,11 +289,12 @@ export function decodeBoard(code) {
 
 /** Query string for a share link: board, timer minutes, shortest word
  *  length and score to beat. */
-export function shareParams(tiles, size, timer, score, minLen = DEFAULT_MIN_WORD) {
+export function shareParams(tiles, size, timer, score, minLen = DEFAULT_MIN_WORD, british = true) {
   const p = new URLSearchParams();
   p.set("b", encodeBoard(tiles, size));
   p.set("t", String(timer));
   p.set("m", String(minLen));
+  p.set("en", british ? "gb" : "any");
   if (score > 0) p.set("s", String(score));
   return p.toString();
 }
@@ -285,7 +302,7 @@ export function shareParams(tiles, size, timer, score, minLen = DEFAULT_MIN_WORD
 /**
  * Read a share link's query string. Returns { board: null } when there's no
  * board in it, { board: null, invalid: true } for a broken one, otherwise
- * { board, timer, minWord, target } (target is null when no score came
+ * { board, timer, minWord, british, target } (target is null when no score came
  * with it). Links from before the 3-letter option have no "m"; they were
  * made when 3-letter words always counted, so they keep that rule.
  */
@@ -302,6 +319,8 @@ export function readShareParams(search) {
     invalid: false,
     timer: [0, 1, 2, 3].includes(t) ? t : 0,
     minWord: m === "4" ? 4 : 3,
+    // Links from before the British English option allowed both spellings.
+    british: p.get("en") === "gb",
     target: s && /^\d{1,4}$/.test(s) && Number(s) > 0 ? Number(s) : null,
   };
 }

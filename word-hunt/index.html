@@ -110,7 +110,7 @@
         <p class="empty" id="empty">Drag across touching letters to make words.</p>
         <ul class="chips" id="words" aria-label="Scoring words"></ul>
         <div class="group" id="extras-group" hidden>
-          <h2 class="group-label">No points <span class="hint">(names &amp; slang)</span></h2>
+          <h2 class="group-label">No points <span class="hint">(names, slang &amp; US spellings)</span></h2>
           <ul class="chips extras" id="extras"></ul>
         </div>
         <div class="group" id="missed-group" hidden>
@@ -161,6 +161,7 @@
       <li>Words need <strong>4 or more letters</strong>, or 3 if you turn on <strong>3-letter words</strong> in Settings. <strong>Qu</strong> sits on one tile and counts as two letters.</li>
       <li>Slide back over the last letter to undo it.</li>
       <li>Names and slang are kept <span class="extra-sample">in blue</span> but don't score.</li>
+      <li>British spellings score (colour, realise). American spellings like COLOR are kept with a <span aria-hidden="true">🇺🇸</span> but score nothing, and American words like FAUCET score with a <span aria-hidden="true">🇺🇸</span>. Turn off <strong>British English</strong> in Settings to let American spellings score.</li>
       <li><strong>Tap a found word</strong> to see what it means.</li>
     </ul>
     <h3>Scoring</h3>
@@ -174,7 +175,7 @@
     <h3>Keyboard</h3>
     <p>Type a word and press <kbd>Enter</kbd>. Or <kbd>Tab</kbd> to the grid, move with arrow keys, pick letters with <kbd>Space</kbd> and press it again on the last letter to play. <kbd>Backspace</kbd> undoes a letter, <kbd>Esc</kbd> clears.</p>
     <p class="credit" id="music-credit" hidden>Music by <a href="https://jonohey.com/music">Jono Hey</a>. Tap the speaker to turn it on or off.</p>
-    <p class="credit">Words from the public-domain ENABLE list; names from Webster's Second; definitions from <a href="https://en.wiktionary.org/">Wiktionary</a> (CC BY-SA). A <a href="https://sketchplanations.com">Sketchplanations</a> experiment.</p>
+    <p class="credit">Words from the public-domain ENABLE list, with British spellings from <a href="https://github.com/en-wl/wordlist">SCOWL</a> by Kevin Atkinson; names from Webster's Second; definitions from <a href="https://en.wiktionary.org/">Wiktionary</a> (CC BY-SA). A <a href="https://sketchplanations.com">Sketchplanations</a> experiment.</p>
   </dialog>
 
   <dialog id="share" aria-labelledby="share-title">
@@ -252,6 +253,13 @@
         </div>
       </fieldset>
     </form>
+    <label class="toggle">
+      <input type="checkbox" id="opt-british" />
+      <span>
+        <strong>British English</strong>
+        <span class="toggle-desc">Only British spellings count: colour, centre, realise, travelled. Off lets American spellings like color and realize count too. Changing this starts a new board.</span>
+      </span>
+    </label>
     <label class="toggle">
       <input type="checkbox" id="opt-three" />
       <span>

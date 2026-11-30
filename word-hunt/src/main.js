@@ -54,6 +54,7 @@ const els = {
   settings: $("settings"),
   optCount: $("opt-count"),
   optThree: $("opt-three"),
+  optBritish: $("opt-british"),
   share: $("share"),
   homeTip: $("home-tip"),
   confirmNew: $("confirm-new"),
@@ -79,6 +80,7 @@ const settings = {
   theme: "classic",
   music: false,
   allowThree: false, // count 3-letter words (off: 4+ letters only)
+  british: true, // British spellings only (off: American spellings count too)
 };
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem(STORE_KEY) || "{}"));
@@ -90,6 +92,7 @@ if (![0, 1, 2, 3].includes(settings.timer)) settings.timer = 0;
 if (!THEMES.includes(settings.theme)) settings.theme = "classic";
 settings.music = settings.music === true;
 settings.allowThree = settings.allowThree === true;
+settings.british = settings.british !== false;
 
 const minWordSetting = () => (settings.allowThree ? 3 : DEFAULT_MIN_WORD);
 
@@ -117,6 +120,7 @@ const game = {
   score: 0,
   over: false,
   minWord: DEFAULT_MIN_WORD, // shortest word that counts in this game
+  british: true, // British spellings only in this game
   target: null, // points to beat, when playing a friend's shared board
   beaten: false,
 };
@@ -139,40 +143,49 @@ let flashTimer = 0;
 
 async function loadDictionary() {
   try {
-    const [wordsText, extraText] = await Promise.all([
+    const optional = (path) =>
+      fetch(path)
+        .then((r) => (r.ok ? r.text() : ""))
+        .catch(() => "");
+    const [wordsText, extraText, usText, gbText, usWordsText] = await Promise.all([
       fetch("words/words.txt").then((r) => {
         if (!r.ok) throw new Error(`words.txt ${r.status}`);
         return r.text();
       }),
-      fetch("words/extra.txt")
-        .then((r) => (r.ok ? r.text() : ""))
-        .catch(() => ""),
+      optional("words/extra.txt"),
+      optional("words/us-only.txt"),
+      optional("words/gb-extra.txt"),
+      optional("words/us-words.txt"),
     ]);
-    dict = makeDictionary(decodeWords(wordsText), extraText.split("\n"));
+    dict = makeDictionary(decodeWords(wordsText), extraText.split("\n"), {
+      usOnly: usText.split("\n"),
+      gbExtra: gbText.split("\n"),
+      usWords: usWordsText.split("\n"),
+    });
   } catch (err) {
     console.error(err);
     dictFailed = true;
     showMessage("Couldn't load the word list — check your connection and reload.", "bad");
     return;
   }
-  game.solution = solve(game.tiles, game.size, dict, game.minWord);
+  game.solution = solve(game.tiles, game.size, dict, game.minWord, game.british);
   renderTally();
   for (const p of pending.splice(0)) play(p);
 }
 
 // ------------------------------------------------------------- new games
 
-function newBoard(size, minLen) {
+function newBoard(size, minLen, british) {
   // With the dictionary loaded, toss again until the board has enough words.
   for (let attempt = 0; attempt < 40; attempt++) {
     const tiles = rollBoard(size);
     if (!hasGoodVowelMix(tiles)) continue;
     if (!dict) return { tiles, solution: null };
-    const solution = solve(tiles, size, dict, minLen);
+    const solution = solve(tiles, size, dict, minLen, british);
     if (solution.length >= minWordsOnBoard(size, minLen)) return { tiles, solution };
   }
   const tiles = rollBoard(size);
-  return { tiles, solution: dict ? solve(tiles, size, dict, minLen) : null };
+  return { tiles, solution: dict ? solve(tiles, size, dict, minLen, british) : null };
 }
 
 /** Start a game: a fresh toss, or the board from a share link. */
@@ -184,12 +197,17 @@ function newGame(shared = null) {
   if (!shared) clearShareLink();
   const size = shared ? shared.size : settings.size;
   const minWord = shared ? shared.minWord : minWordSetting();
+  const british = shared ? shared.british : settings.british;
   const { tiles, solution } = shared
-    ? { tiles: shared.tiles, solution: dict ? solve(shared.tiles, size, dict, minWord) : null }
-    : newBoard(size, minWord);
+    ? {
+        tiles: shared.tiles,
+        solution: dict ? solve(shared.tiles, size, dict, minWord, british) : null,
+      }
+    : newBoard(size, minWord, british);
   Object.assign(game, {
     size,
     minWord,
+    british,
     tiles,
     solution,
     found: new Map(),
@@ -337,9 +355,23 @@ function makeChip(display) {
   return li;
 }
 
+/** A small US flag; `label` is what screen readers hear instead. */
+function usFlag(label) {
+  const f = document.createElement("span");
+  f.className = "us-flag";
+  f.setAttribute("role", "img");
+  f.setAttribute("aria-label", label);
+  f.title = label;
+  f.textContent = "🇺🇸";
+  return f;
+}
+
 function addChip(word, entry) {
   const li = makeChip(entry.display);
   const b = li.firstChild;
+  if (entry.usWord || entry.kind === "us") {
+    b.append(usFlag(entry.kind === "us" ? "American spelling" : "American word"));
+  }
   if (entry.kind === "word") {
     const pts = document.createElement("span");
     pts.className = "pts";
@@ -347,7 +379,12 @@ function addChip(word, entry) {
     b.append(pts);
     els.words.append(li);
   } else {
-    b.title = entry.kind === "name" ? "Proper noun — no points" : "Slang — no points";
+    b.title =
+      entry.kind === "name"
+        ? "Proper noun — no points"
+        : entry.kind === "us"
+          ? "American spelling — no points in British English"
+          : "Slang — no points";
     els.extras.append(li);
     els.extrasGroup.hidden = false;
   }
@@ -392,7 +429,7 @@ function play(path) {
     return;
   }
 
-  const { kind, display } = lookup(dict, word);
+  const { kind, display } = lookup(dict, word, game.british);
   const shown = word.toUpperCase();
 
   if (!kind) {
@@ -407,8 +444,10 @@ function play(path) {
   }
 
   const points = kind === "word" ? scoreWord(word.length) : 0;
+  // In British English mode, American words (faucet) still score but get a flag.
+  const usWord = kind === "word" && game.british && dict.usWords.has(word);
   // Keep the route the player traced, to show it again from the word list.
-  const entry = { kind, display, points, el: null, path: path.slice() };
+  const entry = { kind, display, points, el: null, path: path.slice(), usWord };
   game.found.set(word, entry);
   game.score += points;
   addChip(word, entry);
@@ -419,14 +458,21 @@ function play(path) {
   renderTally();
 
   if (kind === "word") {
-    flash(path, "good", null, `${word}, ${plural(points, "point")}. Total ${game.score}.`);
+    const note = usWord ? ", an American word" : "";
+    flash(path, "good", null, `${word}${note}, ${plural(points, "point")}. Total ${game.score}.`);
     els.current.className = "current good";
     els.current.innerHTML = "";
     els.current.append(shown);
+    if (usWord) els.current.append(usFlag("American word"));
     const pts = document.createElement("span");
     pts.className = "pts";
     pts.textContent = `+${points}`;
     els.current.append(pts);
+  } else if (kind === "us") {
+    flash(path, "extra", null, `${word}: American spelling, no points in British English`);
+    els.current.className = "current msg extra";
+    els.current.textContent = `${shown} `;
+    els.current.append(usFlag("American"), " US spelling, 0 points");
   } else {
     const what = kind === "name" ? "name" : "slang";
     flash(path, "extra", `${display} — ${what}, no points`, `${display}: ${what}, no points`);
@@ -826,6 +872,7 @@ function syncControls() {
   els.controls.elements.timer.value = String(settings.timer);
   els.optCount.checked = settings.showCount;
   els.optThree.checked = settings.allowThree;
+  els.optBritish.checked = settings.british;
 }
 
 /**
@@ -869,6 +916,17 @@ els.themes.addEventListener("change", (e) => {
   applyTheme();
 });
 els.themes.addEventListener("submit", (e) => e.preventDefault());
+
+els.optBritish.addEventListener("change", async () => {
+  if (!(await confirmNewBoard())) {
+    els.optBritish.checked = settings.british;
+    return;
+  }
+  settings.british = els.optBritish.checked;
+  saveSettings();
+  newGame(); // the rules changed, so start a fresh board under them
+  toast(settings.british ? "New board: British spellings only" : "New board: American spellings count too");
+});
 
 els.optThree.addEventListener("change", async () => {
   if (!(await confirmNewBoard())) {
@@ -1161,13 +1219,20 @@ els.found.addEventListener("scroll", () => closeDefinition(), { passive: true })
 
 // ---------------------------------------------------------------- sharing
 
-const SHARE_PARAMS = ["b", "t", "s"];
+const SHARE_PARAMS = ["b", "t", "s", "m", "en"];
 
 /** Link to this board with the current timer and, once you've scored,
  *  your points as the score to beat. */
 function shareLink() {
   const url = new URL(location.pathname, location.origin);
-  url.search = shareParams(game.tiles, game.size, settings.timer, game.score, game.minWord);
+  url.search = shareParams(
+    game.tiles,
+    game.size,
+    settings.timer,
+    game.score,
+    game.minWord,
+    game.british,
+  );
   return url.href;
 }
 
@@ -1185,6 +1250,7 @@ function readShareLink() {
   if (link.board) {
     link.board.target = link.target;
     link.board.minWord = link.minWord;
+    link.board.british = link.british;
   }
   return link;
 }
@@ -1327,6 +1393,7 @@ if (fromLink.board) {
   settings.size = fromLink.board.size;
   settings.timer = fromLink.timer;
   settings.allowThree = fromLink.minWord === 3;
+  settings.british = fromLink.british;
 }
 syncControls();
 newGame(fromLink.board);
