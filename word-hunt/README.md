@@ -64,7 +64,12 @@ static server, e.g. `python3 -m http.server` from the repo root.
 - Scoring words: [ENABLE](https://github.com/dolph/dictionary/blob/master/enable1.txt)
   (public domain), 3+ letters.
 - Names: Webster's Second International and `propernames` from `/usr/share/dict`
-  (public domain), plus `tools/places.txt`.
+  (public domain), plus `tools/places.txt`, plus the 3,000 most common baby
+  names in England and Wales 1996–2025 (`tools/first-names.txt`, made with
+  `python3 tools/build-names.py babynames1996to2025.xlsx` from the
+  [ONS dataset](https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/livebirths/datasets/babynamesinenglandandwalesfrom1996)).
+  Contains public sector information licensed under the Open Government
+  Licence v3.0. Names score nothing, like other proper nouns.
 - Slang: `tools/slang.txt`.
 - British/American spellings: built from [SCOWL / ESDB](https://github.com/en-wl/wordlist)
   by Kevin Atkinson (see `words/SCOWL-COPYRIGHT.txt`) with
