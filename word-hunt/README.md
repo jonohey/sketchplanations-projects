@@ -3,7 +3,8 @@
 Trace words across a fresh toss of letter dice. Drag through touching tiles
 (sides and diagonals, no reusing or skipping a tile), let go to play the word.
 
-- Grids from 3×3 to 6×6, untimed or 1 / 2 / 3 minute timer
+- Practice: grids from 3×3 to 6×6, untimed or 1 / 2 / 3 minute timer, reroll whenever you like
+- Daily puzzle: the same 4×4 for everyone that UTC day, with a ready screen then a one-minute round. One finish per day on this device (score and longest word are stored locally). Share copies a Wordle-style result plus a `?d=YYYY-MM-DD` link so a friend can play that day's board
 - Mouse, touch or keyboard (type a word and press Enter, or arrow keys + Space)
 - Names and slang are recorded in blue but score nothing
 - Hover over (or tab to) a found or missed word to see its route on the grid:
@@ -50,7 +51,8 @@ static server, e.g. `python3 -m http.server` from the repo root.
 |------|------|
 | `index.html`, `style.css` | Page and styles (mobile first; landscape phones get a side-by-side layout) |
 | `src/logic.js` | Pure logic: dice, adjacency, scoring, word lookup, solver |
-| `src/main.js` | UI: drag + keyboard input, timer, word lists, dialogs, definition popover |
+| `src/daily.js` | Daily puzzle: seeded board for a calendar date, share text, local score store |
+| `src/main.js` | UI: drag + keyboard input, timer, word lists, dialogs, definition popover, daily overlay |
 | `src/music.js` | Background music: track list, fades, pause handling |
 | `music/` | Music files (AAC, ~96 kbps). Convert with `afconvert -f m4af -d aac -b 96000 in.wav out.m4a` |
 | `src/define.js` | Fetches and caches definitions from Wiktionary's REST API |

@@ -17,6 +17,24 @@ import {
   shareParams,
   readShareParams,
 } from "./logic.js";
+import {
+  DAILY_SIZE,
+  DAILY_TIMER_MINUTES,
+  DAILY_MIN_WORD,
+  DAILY_BRITISH,
+  DAILY_PARAM,
+  puzzleDateUTC,
+  clampPuzzleDate,
+  formatPuzzleDate,
+  rollDailyBoard,
+  longestWordLength,
+  dailyShareText,
+  readDailyParam,
+  getDailyResult,
+  saveDailyResult,
+  resultFromGame,
+  publishDailyResult,
+} from "./daily.js";
 import { define, wiktionaryUrl } from "./define.js";
 import { createMusic } from "./music.js";
 
@@ -67,6 +85,16 @@ const els = {
   defineBody: $("define-body"),
   defineLink: $("define-link"),
   defineClose: $("define-close"),
+  app: $("app"),
+  dailyCard: $("daily-card"),
+  dailyTitle: $("daily-title"),
+  dailySub: $("daily-sub"),
+  dailyStats: $("daily-stats"),
+  dailyGo: $("btn-daily-go"),
+  dailyShare: $("btn-daily-share"),
+  dailyPeekBtn: $("btn-daily-peek"),
+  dailyResults: $("btn-daily-results"),
+  dailyNote: $("daily-note"),
 };
 
 // ---------------------------------------------------------------- settings
@@ -81,6 +109,7 @@ const settings = {
   music: false,
   allowThree: false, // count 3-letter words (off: 4+ letters only)
   british: true, // British spellings only (off: American spellings count too)
+  mode: "practice", // "practice" | "daily"
 };
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem(STORE_KEY) || "{}"));
@@ -93,6 +122,7 @@ if (!THEMES.includes(settings.theme)) settings.theme = "classic";
 settings.music = settings.music === true;
 settings.allowThree = settings.allowThree === true;
 settings.british = settings.british !== false;
+settings.mode = settings.mode === "daily" ? "daily" : "practice";
 
 const minWordSetting = () => (settings.allowThree ? 3 : DEFAULT_MIN_WORD);
 
@@ -123,7 +153,13 @@ const game = {
   british: true, // British spellings only in this game
   target: null, // points to beat, when playing a friend's shared board
   beaten: false,
+  mode: "practice", // "practice" | "daily"
+  dailyDate: null, // YYYY-MM-DD when mode is daily
+  dailyPhase: null, // "ready" | "playing" | "done"
+  timerMinutes: 0, // timer for this game (daily is always 1)
 };
+
+let dailyPeek = false; // results overlay hidden so the finished board is visible
 
 const input = {
   path: [],
@@ -188,33 +224,70 @@ function newBoard(size, minLen, british) {
   return { tiles, solution: dict ? solve(tiles, size, dict, minLen, british) : null };
 }
 
-/** Start a game: a fresh toss, or the board from a share link. */
-function newGame(shared = null) {
+function restoreFound(saved) {
+  if (!saved?.words?.length) return;
+  for (const w of saved.words) {
+    const entry = {
+      kind: w.kind,
+      display: w.display,
+      points: w.points,
+      el: null,
+      path: Array.isArray(w.path) ? w.path.slice() : [],
+      usWord: Boolean(w.usWord),
+    };
+    game.found.set(w.word, entry);
+    addChip(w.word, entry);
+  }
+}
+
+/** Start a game: a fresh toss, a shared board, or today's daily puzzle. */
+function newGame(shared = null, opts = {}) {
   cancelInput();
   closeDefinition();
   clearHint();
   pathCache.clear();
-  if (!shared) clearShareLink();
-  const size = shared ? shared.size : settings.size;
-  const minWord = shared ? shared.minWord : minWordSetting();
-  const british = shared ? shared.british : settings.british;
-  const { tiles, solution } = shared
-    ? {
-        tiles: shared.tiles,
-        solution: dict ? solve(shared.tiles, size, dict, minWord, british) : null,
-      }
-    : newBoard(size, minWord, british);
+  dailyPeek = false;
+
+  const daily = opts.daily || null;
+  if (daily) setDailyLink(daily.date);
+  else if (!shared) clearShareLink();
+
+  const size = daily ? DAILY_SIZE : shared ? shared.size : settings.size;
+  const minWord = daily ? DAILY_MIN_WORD : shared ? shared.minWord : minWordSetting();
+  const british = daily ? DAILY_BRITISH : shared ? shared.british : settings.british;
+  const timerMinutes = daily ? DAILY_TIMER_MINUTES : settings.timer;
+  const saved = daily ? getDailyResult(daily.date) : null;
+
+  const { tiles, solution } = daily
+    ? (() => {
+        const tiles = rollDailyBoard(daily.date);
+        return {
+          tiles,
+          solution: dict ? solve(tiles, size, dict, minWord, british) : null,
+        };
+      })()
+    : shared
+      ? {
+          tiles: shared.tiles,
+          solution: dict ? solve(shared.tiles, size, dict, minWord, british) : null,
+        }
+      : newBoard(size, minWord, british);
+
   Object.assign(game, {
     size,
     minWord,
     british,
+    timerMinutes,
     tiles,
     solution,
     found: new Map(),
-    score: 0,
-    over: false,
+    score: saved ? saved.score : 0,
+    over: Boolean(saved),
     target: shared?.target ?? null,
     beaten: false,
+    mode: daily ? "daily" : "practice",
+    dailyDate: daily ? daily.date : null,
+    dailyPhase: daily ? (saved ? "done" : "ready") : null,
   });
   pending.length = 0;
 
@@ -225,13 +298,34 @@ function newGame(shared = null) {
   els.extrasGroup.hidden = true;
   els.missedGroup.hidden = true;
   els.empty.hidden = false;
+  restoreFound(saved);
   showMessage("", "");
+  renderMode();
   renderTally();
   startTimer();
+  renderDailyOverlay();
 
   els.board.classList.remove("rolling");
   void els.board.offsetWidth; // restart the toss animation
   els.board.classList.add("rolling");
+
+  if (daily && saved) {
+    const longest = saved.longest ?? longestWordLength(game.found);
+    showMessage(`You already played. ${plural(saved.score, "point")}.`, "muted");
+    announce(
+      `You already played today's puzzle. ${plural(saved.score, "point")}, longest word ${longest} letters.`,
+    );
+    els.dailyShare.focus({ preventScroll: true });
+  } else if (daily) {
+    showMessage("Press Go when you're ready", "muted");
+    announce("Ready for today's puzzle. Press Go to start the one-minute timer.");
+    els.dailyGo.focus({ preventScroll: true });
+  }
+}
+
+function enterDaily(requested = null) {
+  const date = clampPuzzleDate(requested || puzzleDateUTC());
+  newGame(null, { daily: { date } });
 }
 
 function buildBoard() {
@@ -337,7 +431,7 @@ function renderTally() {
     t.textContent = game.beaten ? `Beat ${game.target}!` : `${game.target} to beat`;
     els.count.append(" · ", t);
   }
-  els.reveal.hidden = !settings.showCount || game.over;
+  els.reveal.hidden = game.mode === "daily" || !settings.showCount || game.over;
 }
 
 /** A word chip: a button that opens the word's definition. */
@@ -732,20 +826,31 @@ const timer = {
 
 /** Is the board closed to play right now? */
 function locked() {
-  return game.over || timer.userPaused;
+  return game.over || timer.userPaused || (game.mode === "daily" && game.dailyPhase === "ready");
 }
 
 function startTimer() {
   stopTicking();
-  timer.total = settings.timer * 60000;
+  timer.total = (game.timerMinutes ?? settings.timer) * 60000;
   timer.remaining = timer.total;
   timer.shown = -1;
   setUserPaused(false);
-  els.clock.disabled = false;
+  const waiting = game.mode === "daily" && game.dailyPhase === "ready";
+  els.clock.disabled = game.over || waiting;
   els.clock.hidden = !timer.total;
   els.clock.classList.remove("low", "paused");
   if (!timer.total) return;
   updateClock();
+  if (game.over) {
+    timer.remaining = 0;
+    updateClock();
+    els.clock.classList.add("paused");
+    return;
+  }
+  if (waiting) {
+    els.clock.classList.add("paused");
+    return;
+  }
   if (!document.hidden && !dialogOpen()) resumeTimer();
   else els.clock.classList.add("paused");
 }
@@ -856,6 +961,14 @@ function endGame(reason) {
   const lead = reason === "time" ? "Time's up!" : "Revealed.";
   showMessage(`${lead} ${summary}`, "muted");
   announce(`${lead} ${summary}.`);
+  if (game.mode === "daily") {
+    game.dailyPhase = "done";
+    const saved = saveDailyResult(game.dailyDate, resultFromGame(game));
+    publishDailyResult(saved).catch(() => {});
+    dailyPeek = false;
+    renderDailyOverlay();
+    els.dailyShare.focus({ preventScroll: true });
+  }
   renderTally();
   if (settings.showCount) renderMissed();
 }
@@ -881,10 +994,87 @@ function applyTheme() {
   if (paper) els.themeColor.setAttribute("content", paper);
 }
 
+function currentMode() {
+  return game.mode === "daily" ? "daily" : "practice";
+}
+
+function renderMode() {
+  const daily = currentMode() === "daily";
+  els.app.dataset.mode = daily ? "daily" : "practice";
+  els.controls.elements.mode.value = daily ? "daily" : "practice";
+  els.dailyNote.hidden = !daily;
+  if (daily && game.dailyDate) {
+    const today = puzzleDateUTC();
+    els.dailyNote.textContent =
+      game.dailyDate === today
+        ? "Today’s puzzle · 4×4 · 1 minute · same board for everyone"
+        : `${formatPuzzleDate(game.dailyDate)} · 4×4 · 1 minute`;
+  }
+}
+
+function renderDailyOverlay() {
+  const daily = currentMode() === "daily";
+  const phase = game.dailyPhase;
+  if (!daily || phase === "playing") {
+    els.dailyCard.hidden = true;
+    els.dailyResults.hidden = true;
+    els.play.classList.remove("daily-wait");
+    if (!timer.userPaused) {
+      els.play.classList.remove("paused", "peek");
+      els.board.inert = false;
+      els.found.inert = false;
+    }
+    return;
+  }
+
+  const showCard = !dailyPeek;
+  els.dailyCard.hidden = !showCard;
+  els.dailyResults.hidden = !(phase === "done" && dailyPeek);
+  els.play.classList.toggle("paused", showCard || dailyPeek);
+  els.play.classList.toggle("peek", dailyPeek);
+  els.play.classList.toggle("daily-wait", phase === "ready" && !dailyPeek);
+  els.board.inert = showCard;
+  els.found.inert = showCard;
+
+  if (phase === "ready") {
+    els.dailyTitle.textContent = "Ready for today’s puzzle?";
+    els.dailySub.textContent = `${formatPuzzleDate(game.dailyDate)} · 4×4 · 1 minute`;
+    els.dailyStats.hidden = true;
+    els.dailyGo.hidden = false;
+    els.dailyShare.hidden = true;
+    els.dailyPeekBtn.hidden = true;
+  } else {
+    const longest = longestWordLength(game.found);
+    els.dailyTitle.textContent = "That’s all for today";
+    els.dailySub.textContent = formatPuzzleDate(game.dailyDate);
+    els.dailyStats.hidden = false;
+    els.dailyStats.textContent =
+      game.score === 0 && longest === 0
+        ? "0 points, no scoring words"
+        : `${plural(game.score, "point")}, longest word ${longest} ${longest === 1 ? "letter" : "letters"}`;
+    els.dailyGo.hidden = true;
+    els.dailyShare.hidden = false;
+    els.dailyPeekBtn.hidden = false;
+  }
+}
+
+function startDailyRound() {
+  if (game.mode !== "daily" || game.dailyPhase !== "ready") return;
+  game.dailyPhase = "playing";
+  dailyPeek = false;
+  els.clock.disabled = false;
+  renderDailyOverlay();
+  showMessage("", "");
+  announce("Timer started. One minute.");
+  if (!document.hidden && !dialogOpen()) resumeTimer();
+  else els.clock.classList.add("paused");
+}
+
 function syncControls() {
   els.themes.elements.theme.value = settings.theme;
   els.controls.elements.size.value = String(settings.size);
   els.controls.elements.timer.value = String(settings.timer);
+  els.controls.elements.mode.value = currentMode();
   els.optCount.checked = settings.showCount;
   els.optThree.checked = settings.allowThree;
   els.optBritish.checked = settings.british;
@@ -897,6 +1087,7 @@ function syncControls() {
  */
 function confirmNewBoard() {
   if (game.over) return Promise.resolve(true);
+  if (game.mode === "daily" && game.dailyPhase === "ready") return Promise.resolve(true);
   const d = els.confirmNew;
   return new Promise((resolve) => {
     d.returnValue = "";
@@ -907,7 +1098,23 @@ function confirmNewBoard() {
 
 els.controls.addEventListener("change", async (e) => {
   const { name, value } = e.target;
+  if (name === "mode") {
+    if (value === currentMode()) return;
+    if (!(await confirmNewBoard())) {
+      syncControls();
+      return;
+    }
+    settings.mode = value === "daily" ? "daily" : "practice";
+    saveSettings();
+    if (settings.mode === "daily") enterDaily();
+    else newGame();
+    return;
+  }
   if (name !== "size" && name !== "timer") return;
+  if (game.mode === "daily") {
+    syncControls();
+    return;
+  }
   if (!(await confirmNewBoard())) {
     syncControls(); // put the option back to what's being played
     return;
@@ -920,6 +1127,7 @@ els.controls.addEventListener("change", async (e) => {
 els.controls.addEventListener("submit", (e) => e.preventDefault());
 
 els.reroll.addEventListener("click", async () => {
+  if (game.mode === "daily") return;
   if (await confirmNewBoard()) newGame();
 });
 els.reveal.addEventListener("click", () => endGame("reveal"));
@@ -933,6 +1141,16 @@ els.themes.addEventListener("change", (e) => {
 els.themes.addEventListener("submit", (e) => e.preventDefault());
 
 els.optBritish.addEventListener("change", async () => {
+  if (game.mode === "daily") {
+    settings.british = els.optBritish.checked;
+    saveSettings();
+    toast(
+      settings.british
+        ? "Saved for practice games: British spellings only"
+        : "Saved for practice games: American spellings count too",
+    );
+    return;
+  }
   if (!(await confirmNewBoard())) {
     els.optBritish.checked = settings.british;
     return;
@@ -944,6 +1162,16 @@ els.optBritish.addEventListener("change", async () => {
 });
 
 els.optThree.addEventListener("change", async () => {
+  if (game.mode === "daily") {
+    settings.allowThree = els.optThree.checked;
+    saveSettings();
+    toast(
+      settings.allowThree
+        ? "Saved for practice games: 3-letter words count"
+        : "Saved for practice games: 4+ letter words only",
+    );
+    return;
+  }
   if (!(await confirmNewBoard())) {
     els.optThree.checked = settings.allowThree;
     return;
@@ -1234,7 +1462,48 @@ els.found.addEventListener("scroll", () => closeDefinition(), { passive: true })
 
 // ---------------------------------------------------------------- sharing
 
-const SHARE_PARAMS = ["b", "t", "s", "m", "en"];
+const SHARE_PARAMS = ["b", "t", "s", "m", "en", DAILY_PARAM];
+
+function setDailyLink(date) {
+  const url = new URL(location.href);
+  SHARE_PARAMS.forEach((p) => url.searchParams.delete(p));
+  url.searchParams.set(DAILY_PARAM, date);
+  const next = url.pathname + url.search + url.hash;
+  if (`${location.pathname}${location.search}${location.hash}` !== next) {
+    history.replaceState(null, "", next);
+  }
+}
+
+function dailySharePayload() {
+  const url = new URL(location.pathname, location.origin);
+  url.search = `${DAILY_PARAM}=${game.dailyDate || puzzleDateUTC()}`;
+  const longest = longestWordLength(game.found);
+  const text =
+    game.dailyPhase === "done"
+      ? `${dailyShareText({ date: game.dailyDate, score: game.score, longest })}\n${url.href}`
+      : `Today's Word Hunt — same 4×4 for everyone.\n${url.href}`;
+  return { url: url.href, text };
+}
+
+async function copyDailyShare() {
+  const { text, url } = dailySharePayload();
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    copied = legacyCopy(text);
+  }
+  if (copied) {
+    markCopied();
+    toast(game.dailyPhase === "done" ? "Result copied. Paste it anywhere!" : "Link copied. Send it to a friend!");
+  } else {
+    els.shareUrl.value = url;
+    openDialog(els.share);
+    els.shareUrl.focus();
+    els.shareUrl.select();
+  }
+}
 
 /** Link to this board with the current timer and, once you've scored,
  *  your points as the score to beat. */
@@ -1307,6 +1576,10 @@ function legacyCopy(text) {
 }
 
 $("btn-share").addEventListener("click", async () => {
+  if (game.mode === "daily") {
+    await copyDailyShare();
+    return;
+  }
   const link = shareLink();
   let copied = false;
   try {
@@ -1401,23 +1674,49 @@ renderFullscreen();
 // ------------------------------------------------------------------ start
 
 applyTheme();
+const fromDaily = readDailyParam(location.search);
 const fromLink = readShareLink();
-if (fromLink.board) {
+if (fromDaily.daily) {
+  settings.mode = "daily";
+  saveSettings();
+  syncControls();
+  enterDaily(fromDaily.date);
+  if (fromDaily.invalid) toast("That daily link didn't work. Here's today's puzzle.");
+} else if (fromLink.board) {
   // Play the shared board at its size and timer, without saving them as
   // this player's own preferences.
+  settings.mode = "practice";
   settings.size = fromLink.board.size;
   settings.timer = fromLink.timer;
   settings.allowThree = fromLink.minWord === 3;
   settings.british = fromLink.british;
-}
-syncControls();
-newGame(fromLink.board);
-if (fromLink.board) {
+  syncControls();
+  newGame(fromLink.board);
   const target = fromLink.board.target;
   showMessage(target ? `${plural(target, "point")} to beat!` : "Shared board. Good luck!", "muted");
   announce(target ? `Shared board. ${plural(target, "point")} to beat.` : "Shared board. Good luck!");
 } else if (fromLink.invalid) {
+  syncControls();
+  newGame();
   clearShareLink();
   showMessage("That link didn't work. New board!", "bad");
+} else {
+  syncControls();
+  if (settings.mode === "daily") enterDaily();
+  else newGame();
 }
 loadDictionary();
+
+els.dailyGo.addEventListener("click", startDailyRound);
+els.dailyShare.addEventListener("click", () => copyDailyShare());
+els.dailyPeekBtn.addEventListener("click", () => {
+  dailyPeek = true;
+  renderDailyOverlay();
+  announce("Showing the board.");
+  els.dailyResults.focus({ preventScroll: true });
+});
+els.dailyResults.addEventListener("click", () => {
+  dailyPeek = false;
+  renderDailyOverlay();
+  els.dailyShare.focus({ preventScroll: true });
+});

@@ -21,7 +21,7 @@ const PROJECTS = [
   {
     name: "Word Hunt",
     url: "word-hunt/",
-    description: "Trace words across a fresh toss of letter dice — 3×3 up to 6×6, timed or not.",
+    description: "Trace words across a fresh toss of letter dice — 3×3 up to 6×6, timed or not, plus a daily puzzle.",
     accent: "#e8962e",
     icon: "letters",
     status: "new",
