@@ -57,7 +57,6 @@
     </header>
 
     <form class="controls" id="controls" aria-label="Game options">
-      <button type="button" class="today-btn" id="btn-today">Today’s puzzle</button>
       <div class="practice-opts" id="practice-opts">
         <fieldset class="seg">
           <legend>Grid</legend>
@@ -78,6 +77,7 @@
           </div>
         </fieldset>
       </div>
+      <button type="button" class="today-btn" id="btn-today">Today’s puzzle</button>
     </form>
 
     <main class="play">
@@ -111,6 +111,7 @@
           <p class="pause-title" id="daily-title">Daily</p>
           <p class="pause-sub" id="daily-sub">2 Dec 2026</p>
           <p class="daily-stats" id="daily-stats" hidden></p>
+          <p class="daily-longest" id="daily-longest" hidden></p>
           <p class="daily-word" id="daily-word" hidden></p>
           <div class="pause-actions">
             <button type="button" class="btn" id="btn-daily-skip">Not now</button>
@@ -192,7 +193,7 @@
     <h3>Options</h3>
     <p>Pick a grid from 3&times;3 to 6&times;6, and play untimed or against a 1, 2 or 3&nbsp;minute timer. <strong>Reroll</strong> tosses a fresh set of letters. Tap the timer to pause (the board hides until you resume, or choose Show board) and tap it again to carry on. The timer also pauses while this box is open. The <strong>share</strong> button copies a link to the current board, timer and your score, so friends can play the same letters and try to beat you. <strong>Settings</strong> has six colour schemes, all high contrast, including a dark one.</p>
     <h3>Daily puzzle</h3>
-    <p>The first visit of the day opens <strong>Daily</strong> for today’s 4&times;4 board — the same letters for everyone whose calendar says today, like Wordle. Press <strong>Start</strong> for the one-minute timer, or <strong>Not now</strong> to practise instead. You get one recorded score per day. After time’s up, share your points and longest word. Later visits open a practice board; <strong>Today’s puzzle</strong> (or <strong>Today’s result</strong> once you’ve played) is in the controls. A refresh mid-round keeps your remaining time. Past days can be looked at, but the score can’t be redone.</p>
+    <p>The first visit of the day opens <strong>Daily</strong> for today’s 4&times;4 board — the same letters for everyone whose calendar says today, like Wordle. Press <strong>Start</strong> for the one-minute timer, or <strong>Not now</strong> to play freely instead. You get one recorded score per day. After time’s up, share your points and longest word. Later visits open a free-play board; a compact <strong>Today’s puzzle</strong> (or <strong>Today’s result</strong> once you’ve played) sits beside the grid and timer. From the result, <strong>Just play</strong> takes you back. A refresh mid-round keeps your remaining time. Past days can be looked at, but the score can’t be redone.</p>
     <h3>Keyboard</h3>
     <p>Type a word and press <kbd>Enter</kbd>. Or <kbd>Tab</kbd> to the grid, move with arrow keys, pick letters with <kbd>Space</kbd> and press it again on the last letter to play. <kbd>Backspace</kbd> undoes a letter, <kbd>Esc</kbd> clears.</p>
     <p class="credit" id="music-credit" hidden>Music by <a href="https://jonohey.com/music">Jono Hey</a>. Tap the speaker to turn it on or off.</p>

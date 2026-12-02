@@ -361,20 +361,23 @@ svg .dot {
 .controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: 10px;
   margin: 0;
 }
 
 .today-btn {
-  flex: 1 1 100%;
-  height: 40px;
-  padding: 0 14px;
+  flex: 0 0 auto;
+  height: 38px;
+  margin-left: auto;
+  padding: 0 12px;
   border: 2px solid var(--ink);
   border-radius: 12px;
   background: var(--paper);
   box-shadow: 2px 2px 0 var(--shadow);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -386,7 +389,7 @@ svg .dot {
 .practice-opts {
   display: flex;
   gap: 10px;
-  flex: 1 1 100%;
+  flex: 1 1 200px;
   min-width: 0;
 }
 
@@ -403,11 +406,15 @@ svg .dot {
   display: inline-flex;
 }
 
-/* Daily: drop grid / timer chrome. After a finish, Show board brings reroll back. */
+/* Daily start/playing: hide the whole control row. After a finish, keep the
+   side button so you can hop back to Just play without grid/timer chrome. */
 .app[data-daily-phase="ready"] .controls,
-.app[data-daily-phase="playing"] .controls,
-.app[data-daily-phase="done"] .controls,
-.app[data-daily-phase="admire"] .controls {
+.app[data-daily-phase="playing"] .controls {
+  display: none;
+}
+
+.app[data-daily-phase="done"] .practice-opts,
+.app[data-daily-phase="admire"] .practice-opts {
   display: none;
 }
 
@@ -669,10 +676,11 @@ svg .dot {
 }
 
 .daily-card .pause-sub {
-  margin: 4px 0 16px;
+  margin: 4px 0 4px;
 }
 
 .daily-card .pause-sub.daily-date {
+  margin: 4px 0 16px;
   font-family: var(--hand);
   font-weight: 700;
   font-size: 1.35rem;
@@ -680,14 +688,21 @@ svg .dot {
 }
 
 .daily-stats {
-  margin: 10px 0 0;
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.daily-longest {
+  margin: 14px 0 0;
   font-weight: 600;
-  font-size: 1rem;
+  font-size: 0.95rem;
   color: var(--ink-soft);
 }
 
 .daily-word {
-  margin: 2px 0 16px;
+  margin: 10px 0 16px;
   font-family: var(--hand);
   font-weight: 700;
   font-size: 1.7rem;
