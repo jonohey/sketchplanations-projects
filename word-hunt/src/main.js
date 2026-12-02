@@ -996,6 +996,7 @@ function updateClock() {
 
 // Tap the clock to pause; the board blurs until you resume or peek.
 function setUserPaused(on, peek = false) {
+  if (game.mode === "daily") peek = false;
   timer.userPaused = on;
   els.clock.setAttribute("aria-pressed", on ? "true" : "false");
   els.play.classList.toggle("paused", on);
@@ -1039,6 +1040,7 @@ els.clock.addEventListener("click", () => {
 });
 els.resume.addEventListener("click", resumeByPlayer);
 els.peek.addEventListener("click", () => {
+  if (game.mode === "daily") return;
   setUserPaused(true, true);
   showMessage("Paused. Tap timer to resume", "muted");
   announce("Showing the board. The timer is still paused.");
@@ -1117,6 +1119,8 @@ function renderMode() {
   if (daily && game.dailyPhase) els.app.dataset.dailyPhase = game.dailyPhase;
   else delete els.app.dataset.dailyPhase;
   els.app.classList.toggle("daily-peek", daily && dailyPeek);
+  // Daily pause has no Show board — peeking would let you hunt with the clock stopped.
+  els.peek.hidden = daily;
   renderTodayButton();
 }
 

@@ -402,6 +402,10 @@ svg .dot {
   display: none;
 }
 
+.app[data-mode="daily"] #btn-peek {
+  display: none;
+}
+
 .app[data-mode="daily"].daily-peek #btn-reroll {
   display: inline-flex;
 }
