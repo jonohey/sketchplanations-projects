@@ -407,7 +407,7 @@ function newGame(shared = null, opts = {}) {
     showMessage(run.paused ? "Paused" : "", run.paused ? "muted" : "");
   } else if (dailyPhase === "ready") {
     showMessage("", "");
-    announce(`Daily, ${formatPuzzleDateCompact(daily.date)}. Start the one-minute timer, or Not now for practice.`);
+    announce(`Word Hunt. Today's 4 by 4, one minute. Play, or Not now.`);
     els.dailyGo.focus({ preventScroll: true });
   }
 }
@@ -1183,17 +1183,17 @@ function renderDailyOverlay() {
 
   const boardReady = game.tiles.length === DAILY_SIZE * DAILY_SIZE;
   if (phase === "ready") {
-    els.dailyTitle.textContent = "Daily";
+    els.dailyTitle.textContent = "Word Hunt";
     els.dailySub.hidden = false;
-    els.dailySub.classList.add("daily-date");
-    els.dailySub.textContent = formatPuzzleDateCompact(game.dailyDate);
+    els.dailySub.classList.remove("daily-date");
+    els.dailySub.textContent = formatPuzzleDate(game.dailyDate);
     els.dailyStats.hidden = true;
     els.dailyLongest.hidden = true;
     els.dailyWord.hidden = true;
     els.dailySkip.hidden = false;
     els.dailyGo.hidden = false;
     els.dailyGo.disabled = !boardReady;
-    els.dailyGo.textContent = boardReady ? "Start" : "Loading…";
+    els.dailyGo.textContent = boardReady ? "Play" : "Loading…";
     els.dailyShare.hidden = true;
     els.dailyPeekBtn.hidden = true;
   } else if (phase === "admire") {

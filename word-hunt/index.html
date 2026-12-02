@@ -141,14 +141,19 @@
           </div>
         </div>
         <div class="pause-card daily-card" id="daily-card" role="group" aria-labelledby="daily-title" hidden>
-          <p class="pause-title" id="daily-title">Daily</p>
-          <p class="pause-sub daily-date" id="daily-sub">2 Dec 2026</p>
+          <div class="daily-mark" aria-hidden="true">
+            <span>W</span><span>O</span>
+            <span>R</span><span>D</span>
+          </div>
+          <p class="pause-title" id="daily-title">Word Hunt</p>
+          <p class="daily-blurb" id="daily-blurb">Find words on today’s 4×4 board. You have one minute.</p>
+          <p class="pause-sub" id="daily-sub">2 December 2026</p>
           <p class="daily-stats" id="daily-stats" hidden></p>
           <p class="daily-longest" id="daily-longest" hidden></p>
           <p class="daily-word" id="daily-word" hidden></p>
           <div class="pause-actions">
             <button type="button" class="btn" id="btn-daily-skip">Not now</button>
-            <button type="button" class="btn primary" id="btn-daily-go">Start</button>
+            <button type="button" class="btn primary" id="btn-daily-go">Play</button>
             <button type="button" class="btn" id="btn-daily-share" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" /><rect x="9" y="9" width="10" height="10" rx="2" /></svg>
               Share
@@ -159,10 +164,14 @@
         <script>
           (function () {
             if (document.documentElement.dataset.dailyBoot !== "ready") return;
-            var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+            var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
             var now = new Date();
             var sub = document.getElementById("daily-sub");
-            if (sub) sub.textContent = now.getDate() + " " + months[now.getMonth()] + " " + now.getFullYear();
+            if (sub) {
+              sub.textContent =
+                days[now.getDay()] + " " + now.getDate() + " " + months[now.getMonth()] + " " + now.getFullYear();
+            }
             var play = document.querySelector(".play");
             if (play) play.classList.add("daily-wait", "paused");
             var app = document.getElementById("app");
@@ -242,7 +251,7 @@
     <h3>Options</h3>
     <p>Pick a grid from 3&times;3 to 6&times;6, and play untimed or against a 1, 2 or 3&nbsp;minute timer. <strong>Reroll</strong> tosses a fresh set of letters. Tap the timer to pause (the board hides until you resume, or choose Show board) and tap it again to carry on. The timer also pauses while this box is open. The <strong>share</strong> button copies a link to the current board, timer and your score, so friends can play the same letters and try to beat you. <strong>Settings</strong> has six colour schemes, all high contrast, including a dark one.</p>
     <h3>Daily puzzle</h3>
-    <p>The first visit of the day opens <strong>Daily</strong> for today’s 4&times;4 board — the same letters for everyone whose calendar says today, like Wordle. Press <strong>Start</strong> for the one-minute timer, or <strong>Not now</strong> to play freely instead. You get one recorded score per day. Pause hides the board until you resume — there’s no Show board, so you can’t peek. After time’s up, share your points and longest word. Later visits open a free-play board; a compact <strong>Today’s puzzle</strong> (or <strong>Today’s result</strong> once you’ve played) sits beside the grid and timer. From the result, <strong>Just play</strong> takes you back. A refresh mid-round keeps your remaining time. Past days can be looked at, but the score can’t be redone.</p>
+    <p>The first visit of the day opens a landing for today’s 4&times;4 board — the same letters for everyone whose calendar says today, like Wordle. Press <strong>Play</strong> for the one-minute timer, or <strong>Not now</strong> to play freely instead. You get one recorded score per day. Pause hides the board until you resume — there’s no Show board, so you can’t peek. After time’s up, share your points and longest word. Later visits open a free-play board; a compact <strong>Today’s puzzle</strong> (or <strong>Today’s result</strong> once you’ve played) sits beside the grid and timer. From the result, <strong>Just play</strong> takes you back. A refresh mid-round keeps your remaining time. Past days can be looked at, but the score can’t be redone.</p>
     <h3>Keyboard</h3>
     <p>Type a word and press <kbd>Enter</kbd>. Or <kbd>Tab</kbd> to the grid, move with arrow keys, pick letters with <kbd>Space</kbd> and press it again on the last letter to play. <kbd>Backspace</kbd> undoes a letter, <kbd>Esc</kbd> clears.</p>
     <p class="credit" id="music-credit" hidden>Music by <a href="https://jonohey.com/music">Jono Hey</a>. Tap the speaker to turn it on or off.</p>
