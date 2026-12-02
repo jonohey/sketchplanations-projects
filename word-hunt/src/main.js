@@ -438,7 +438,7 @@ function buildBoard() {
   els.board.style.setProperty("--n", size);
   els.board.setAttribute(
     "aria-label",
-    `Letter grid, ${size} by ${size}. Drag across touching letters, or type a word and press Enter.`,
+    `Letter grid, ${size} by ${size}. Join letters to make words, or type a word and press Enter.`,
   );
   els.board.classList.remove("over");
   els.trail.setAttribute("viewBox", `0 0 ${size} ${size}`);
