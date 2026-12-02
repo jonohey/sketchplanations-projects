@@ -183,7 +183,7 @@ const game = {
 };
 
 let dailyPeek = false; // results overlay hidden so the finished board is visible
-let pendingDailyStart = false; // Play was tapped before today's board had loaded
+let pendingDailyStart = false; // Start was tapped before today's board had loaded
 
 const input = {
   path: [],
@@ -227,7 +227,7 @@ async function loadDictionary() {
     dictFailed = true;
     pendingDailyStart = false;
     if (els.dailyGo) {
-      els.dailyGo.textContent = game.dailyPhase === "resume" ? "Resume" : "Play";
+      els.dailyGo.textContent = game.dailyPhase === "resume" ? "Resume" : "Start";
       els.dailyGo.disabled = false;
     }
     showMessage("Couldn't load the word list — check your connection and reload.", "bad");
@@ -429,7 +429,7 @@ function newGame(shared = null, opts = {}) {
     els.dailyGo.focus({ preventScroll: true });
   } else if (dailyPhase === "ready") {
     showMessage("", "");
-    announce(`Word Hunt. Today's 4 by 4, one minute. Play, or Not now.`);
+    announce(`Word Hunt. Today's 4 by 4, one minute. Start, or Just play.`);
     els.dailyGo.focus({ preventScroll: true });
   }
 }
@@ -1230,11 +1230,11 @@ function renderDailyOverlay() {
     els.dailyWord.hidden = true;
     els.dailySkip.hidden = false;
     els.dailyGo.hidden = false;
-    // Keep Play/Resume until the player actually taps. The board usually
+    // Keep Start/Resume until the player actually taps. The board usually
     // arrives in a beat; swapping the label to Loading… made the button flash.
     els.dailyGo.disabled = pendingDailyStart && !boardReady;
     els.dailyGo.textContent =
-      pendingDailyStart && !boardReady ? "Loading…" : resuming ? "Resume" : "Play";
+      pendingDailyStart && !boardReady ? "Loading…" : resuming ? "Resume" : "Start";
     els.dailyShare.hidden = true;
     els.dailyPeekBtn.hidden = true;
     if (els.dailyNew) els.dailyNew.hidden = false;
@@ -1320,10 +1320,10 @@ function confirmNewBoard({ toDaily = false } = {}) {
   if (game.mode === "daily" && landingPhase()) return Promise.resolve(true);
   if (game.found.size === 0) return Promise.resolve(true);
   if (toDaily) {
-    els.confirmNewTitle.textContent = "Play today’s puzzle?";
+    els.confirmNewTitle.textContent = "Start today’s puzzle?";
     els.confirmNewDesc.textContent = "This practice game will end.";
     els.confirmNewKeep.textContent = "Keep playing";
-    els.confirmNewGo.textContent = "Play";
+    els.confirmNewGo.textContent = "Start";
   } else {
     els.confirmNewTitle.textContent = "Start a new board?";
     els.confirmNewDesc.textContent = "This game will end and you'll get fresh letters.";
