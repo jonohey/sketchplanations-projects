@@ -398,6 +398,12 @@ svg .dot {
   display: none;
 }
 
+/* Daily start + round: drop the mode / grid / timer chrome. */
+.app[data-daily-phase="ready"] .controls,
+.app[data-daily-phase="playing"] .controls {
+  display: none;
+}
+
 .seg {
   flex: 1;
   min-width: 0;
@@ -634,11 +640,20 @@ svg .dot {
 }
 
 .daily-card {
-  width: min(320px, 92%);
+  width: min(340px, 94%);
+}
+
+.daily-card .pause-title {
+  margin-bottom: 14px;
+  font-size: 1.65rem;
+}
+
+.daily-card .pause-sub {
+  margin-top: -8px;
 }
 
 .daily-stats {
-  margin: 0 0 14px;
+  margin: -4px 0 14px;
   font-weight: 700;
   font-size: 1.05rem;
   line-height: 1.35;

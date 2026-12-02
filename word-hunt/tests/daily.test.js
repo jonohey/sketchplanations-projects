@@ -13,6 +13,9 @@ import {
   clampPuzzleDate,
   formatPuzzleDate,
   formatPuzzleDateShort,
+  formatPuzzleDateCompact,
+  dailyFinishTitle,
+  shouldOpenDailyOnLoad,
   rollDailyBoard,
   longestWordLength,
   dailyShareText,
@@ -22,6 +25,8 @@ import {
   loadDailyRun,
   saveDailyRun,
   clearDailyRun,
+  loadDailySkip,
+  skipDaily,
   resultFromGame,
   runFromGame,
   publishDailyResult,
@@ -85,6 +90,50 @@ test("future puzzle dates clamp to today so tomorrow's board stays hidden", () =
 test("formatPuzzleDate is calendar-date and British-style", () => {
   assert.equal(formatPuzzleDate("2026-12-02"), "Wednesday 2 December 2026");
   assert.equal(formatPuzzleDateShort("2026-12-02"), "2/12/26");
+  assert.equal(formatPuzzleDateCompact("2026-12-02"), "2 Dec 2026");
+});
+
+test("daily finish title depends on score", () => {
+  assert.equal(dailyFinishTitle(0), "Time's up");
+  assert.equal(dailyFinishTitle(1), "All done!");
+  assert.equal(dailyFinishTitle(10), "All done!");
+  assert.equal(dailyFinishTitle(11), "👏 Bravo!");
+  assert.equal(dailyFinishTitle(15), "👏 Bravo!");
+});
+
+test("first load of the day opens Daily unless it's done, skipped, or later", () => {
+  const today = "2026-12-02";
+  assert.equal(shouldOpenDailyOnLoad({ today, result: null, run: null, skippedDate: null }), true);
+  assert.equal(
+    shouldOpenDailyOnLoad({ today, result: { score: 12 }, run: null, skippedDate: null }),
+    false,
+    "already played → practice",
+  );
+  assert.equal(
+    shouldOpenDailyOnLoad({ today, result: null, run: null, skippedDate: today }),
+    false,
+    "Not now today → practice",
+  );
+  assert.equal(
+    shouldOpenDailyOnLoad({
+      today,
+      result: null,
+      run: { date: today, remaining: 40000 },
+      skippedDate: today,
+    }),
+    true,
+    "mid-round refresh still resumes Daily",
+  );
+  assert.equal(
+    shouldOpenDailyOnLoad({
+      today,
+      result: { score: 8 },
+      run: { date: today, remaining: 0 },
+      skippedDate: null,
+    }),
+    false,
+    "a leftover run does not reopen Daily after a recorded score",
+  );
 });
 
 test("the same date always rolls the same 4x4 board with enough words", () => {
@@ -177,6 +226,15 @@ test("the first daily result for a date sticks", () => {
   assert.equal(second.score, 12, "later finishes must not overwrite");
   assert.equal(getDailyResult("2026-12-02", store).score, 12);
   assert.equal(getDailyResult("2026-12-03", store), null);
+});
+
+test("Not now remembers the skip for that date only", () => {
+  const store = memoryStore();
+  assert.equal(loadDailySkip(store), null);
+  skipDaily("2026-12-02", store);
+  assert.equal(loadDailySkip(store), "2026-12-02");
+  skipDaily("not-a-date", store);
+  assert.equal(loadDailySkip(store), "2026-12-02");
 });
 
 test("an in-progress daily run can be saved and cleared", () => {

@@ -19,6 +19,7 @@ export const DAILY_MIN_WORD = 4;
 export const DAILY_BRITISH = true;
 export const DAILY_STORE_KEY = "word-hunt:daily";
 export const DAILY_RUN_KEY = "word-hunt:daily-run";
+export const DAILY_SKIP_KEY = "word-hunt:daily-skip";
 export const DAILY_PARAM = "d";
 // v2: boards must also pass the usual "enough words" filter, so the seed
 // string changed and old v1 dates would not match.
@@ -80,6 +81,7 @@ const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "Wednesday 2 December 2026" for a YYYY-MM-DD (calendar date, not a timezone). */
 export function formatPuzzleDate(dateStr) {
@@ -94,6 +96,36 @@ export function formatPuzzleDateShort(dateStr) {
   if (!isValidPuzzleDate(dateStr)) return dateStr;
   const [y, m, d] = dateStr.split("-").map(Number);
   return `${d}/${m}/${String(y).slice(2)}`;
+}
+
+/** "2 Dec 2026" — short date for the Daily start card. */
+export function formatPuzzleDateCompact(dateStr) {
+  if (!isValidPuzzleDate(dateStr)) return dateStr;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return `${d} ${MONTHS_SHORT[m - 1]} ${y}`;
+}
+
+/**
+ * Finish-card title from the recorded score.
+ * 0 points → "Time's up"; 1–10 → "All done!"; above 10 → "👏 Bravo!".
+ */
+export function dailyFinishTitle(score) {
+  const n = Number(score) || 0;
+  if (n <= 0) return "Time's up";
+  if (n <= 10) return "All done!";
+  return "👏 Bravo!";
+}
+
+/**
+ * First visit of the day opens Daily if it isn't done. Later visits go to
+ * practice unless a round is still in progress (refresh mid-timer) or they
+ * arrived on a `?d=` link.
+ */
+export function shouldOpenDailyOnLoad({ today, result, run, skippedDate }) {
+  if (result) return false;
+  if (run && run.date === today) return true;
+  if (skippedDate === today) return false;
+  return true;
 }
 
 /**
@@ -218,6 +250,28 @@ export function clearDailyRun(dateStr, store) {
   const run = loadDailyRun(store);
   if (dateStr && run && run.date !== dateStr) return;
   writeJson(store, DAILY_RUN_KEY, null);
+}
+
+/** The date the player last tapped "Not now" on the Daily start card. */
+export function loadDailySkip(store) {
+  const s = storageOf(store);
+  if (!s) return null;
+  try {
+    const raw = s.getItem(DAILY_SKIP_KEY);
+    return isValidPuzzleDate(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function skipDaily(dateStr, store) {
+  const s = storageOf(store);
+  if (!s || !isValidPuzzleDate(dateStr)) return;
+  try {
+    s.setItem(DAILY_SKIP_KEY, dateStr);
+  } catch {
+    /* quota / private mode */
+  }
 }
 
 export function snapshotFound(found) {
