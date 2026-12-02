@@ -84,7 +84,6 @@ const els = {
   optThree: $("opt-three"),
   optBritish: $("opt-british"),
   share: $("share"),
-  homeTip: $("home-tip"),
   confirmNew: $("confirm-new"),
   shareUrl: $("share-url"),
   toast: $("toast"),
@@ -108,6 +107,8 @@ const els = {
   dailyPeekBtn: $("btn-daily-peek"),
   dailyResults: $("btn-daily-results"),
   todayBtn: $("btn-today"),
+  todayNum: $("today-num"),
+  justPlay: $("btn-just-play"),
   confirmNewTitle: $("confirm-new-title"),
   confirmNewDesc: $("confirm-new-desc"),
   confirmNewKeep: $("btn-confirm-keep"),
@@ -855,7 +856,7 @@ els.board.addEventListener("keydown", (e) => {
 
 function dialogOpen() {
   return (
-    els.help.open || els.settings.open || els.share.open || els.homeTip.open || els.confirmNew.open
+    els.help.open || els.settings.open || els.share.open || els.confirmNew.open
   );
 }
 
@@ -1144,17 +1145,14 @@ function renderMode() {
 function renderTodayButton() {
   const viewingDaily =
     currentMode() === "daily" && (game.dailyPhase === "done" || game.dailyPhase === "admire");
-  if (viewingDaily) {
-    els.todayBtn.textContent = "Just play";
-    els.todayBtn.setAttribute("aria-label", "Just play a new board");
-    return;
-  }
-  const done = Boolean(getDailyResult(puzzleDateLocal()));
-  els.todayBtn.textContent = done ? "Today’s result" : "Today’s puzzle";
-  els.todayBtn.setAttribute(
-    "aria-label",
-    done ? "View today’s puzzle result" : "Play today’s puzzle",
-  );
+  const today = puzzleDateLocal();
+  if (els.todayNum) els.todayNum.textContent = String(Number(today.slice(-2)));
+  els.justPlay.hidden = !viewingDaily;
+  if (viewingDaily) return;
+  const done = Boolean(getDailyResult(today));
+  const label = done ? "Today’s result" : "Today’s puzzle";
+  els.todayBtn.setAttribute("aria-label", done ? "View today’s puzzle result" : "Play today’s puzzle");
+  els.todayBtn.title = label;
 }
 
 function renderDailyOverlay() {
@@ -1323,16 +1321,13 @@ els.controls.addEventListener("change", async (e) => {
 els.controls.addEventListener("submit", (e) => e.preventDefault());
 
 els.todayBtn.addEventListener("click", async () => {
-  if (currentMode() === "daily") {
-    leaveDailyForPractice();
-    return;
-  }
   persistDailyRun();
   if (!(await confirmNewBoard({ toDaily: true }))) return;
   settings.mode = "daily";
   saveSettings();
   enterDaily();
 });
+els.justPlay.addEventListener("click", () => leaveDailyForPractice());
 
 els.reroll.addEventListener("click", async () => {
   if (game.mode === "daily" && !(dailyPeek && (game.dailyPhase === "done" || game.dailyPhase === "admire"))) {
@@ -1410,7 +1405,7 @@ function openDialog(d) {
   d.showModal();
 }
 
-for (const d of [els.help, els.settings, els.share, els.homeTip, els.confirmNew]) {
+for (const d of [els.help, els.settings, els.share, els.confirmNew]) {
   d.addEventListener("close", () => {
     if (!dialogOpen() && !document.hidden) resumeTimer();
   });
@@ -1860,14 +1855,10 @@ function renderFullscreen() {
   fsBtn.title = on ? "Exit full screen" : "Full screen";
 }
 
-// Where pages can't go full screen (iPhone), the button explains the
-// home-screen route instead, unless we're already running from there.
-fsBtn.hidden = !canFullscreen && standalone;
+// iPhone (and anything else that can't actually go full screen): no icon.
+fsBtn.hidden = !canFullscreen || standalone;
 fsBtn.addEventListener("click", async () => {
-  if (!canFullscreen) {
-    openDialog(els.homeTip);
-    return;
-  }
+  if (!canFullscreen) return;
   try {
     if (fullscreenElement()) {
       await (document.exitFullscreen || document.webkitExitFullscreen).call(document);

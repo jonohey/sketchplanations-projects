@@ -80,6 +80,13 @@
         <button type="button" class="icon-btn" id="btn-settings" aria-haspopup="dialog" aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2.2" /><circle cx="8" cy="17" r="2.2" /></svg>
         </button>
+        <button type="button" class="icon-btn today-cal" id="btn-today" aria-label="Play today’s puzzle" title="Today’s puzzle">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.4" />
+            <path d="M8 3.5v3.5M16 3.5v3.5M3.5 9.5h17" />
+          </svg>
+          <span class="today-num" id="today-num" aria-hidden="true"></span>
+        </button>
         <button type="button" class="icon-btn" id="btn-help" aria-haspopup="dialog" aria-label="How to play">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.6" /><circle class="dot" cx="12" cy="17.3" r="0.6" /></svg>
         </button>
@@ -107,7 +114,7 @@
           </div>
         </fieldset>
       </div>
-      <button type="button" class="today-btn" id="btn-today">Today’s puzzle</button>
+      <button type="button" class="today-btn" id="btn-just-play" hidden>Just play</button>
     </form>
 
     <main class="play">
@@ -256,21 +263,6 @@
     <h2 id="share-title">Share this board</h2>
     <p>Copy this link and send it to someone. They'll get the same letters.</p>
     <input class="share-url" id="share-url" type="text" readonly aria-label="Link to this board" />
-  </dialog>
-
-  <dialog id="home-tip" aria-labelledby="home-tip-title">
-    <form method="dialog" class="dialog-close"><button class="icon-btn" aria-label="Close">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-    </button></form>
-    <h2 id="home-tip-title">Play full screen</h2>
-    <p>This browser doesn't let web pages go full screen. You can add Word Hunt to your home screen instead:</p>
-    <ol class="rules">
-      <li>Tap the <strong>Share</strong> button
-        <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8 7.5l4-4 4 4" /><path d="M8.5 10.5H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1.5" /></svg>
-        in the browser's toolbar or address bar.</li>
-      <li>Choose <strong>Add to Home Screen</strong>.</li>
-      <li>Open <strong>Word Hunt</strong> from your home screen. It fills the screen with no browser bars.</li>
-    </ol>
   </dialog>
 
   <dialog id="confirm-new" class="confirm" aria-labelledby="confirm-new-title" aria-describedby="confirm-new-desc">

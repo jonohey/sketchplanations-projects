@@ -4,7 +4,7 @@ Trace words across a fresh toss of letter dice. Drag through touching tiles
 (sides and diagonals, no reusing or skipping a tile), let go to play the word.
 
 - Practice: grids from 3×3 to 6×6, untimed or 1 / 2 / 3 minute timer, reroll whenever you like
-- Daily puzzle: the same 4×4 for everyone on that **local** calendar date. The first visit of the day opens a landing (Word Hunt, a short how-to, **Play** / **Not now**, date in small type) if it isn’t done. Not now goes to a free-play board; Play begins the one-minute timer. Pause hides the board until you resume (no Show board, so you can’t peek). Later visits open a free-play board; a compact **Today’s puzzle** (or **Today’s result** once you’ve played) sits beside the grid and timer. From the result, **Just play** in the same spot takes you back. A refresh mid-round still resumes Daily. Boards use the usual “enough words” filter. One recorded score per day on this device. Finish titles: Time's up (0), All done! (1–10), 👏 Bravo! (above 10), with the date, points, longest word on the card and the board still visible behind it. Share copies a Wordle-style card (`🔎 WordHunt 2/12/26:`) plus a `?d=YYYY-MM-DD` link. Past dates can be viewed; the score can’t be redone.
+- Daily puzzle: the same 4×4 for everyone on that **local** calendar date. The first visit of the day opens a landing (Word Hunt, a short how-to, **Play** / **Not now**, date in small type) if it isn’t done. Not now goes to a free-play board; Play begins the one-minute timer. Pause hides the board until you resume (no Show board, so you can’t peek). Later visits open a free-play board; a coloured calendar in the header opens **Today’s puzzle** (or **Today’s result** once you’ve played). From the result, **Just play** takes you back. A refresh mid-round still resumes Daily. Boards use the usual “enough words” filter. One recorded score per day on this device. Finish titles: Time's up (0), All done! (1–10), 👏 Bravo! (above 10), with the date, points, longest word on the card and the board still visible behind it. Share copies a Wordle-style card (`🔎 WordHunt 2/12/26:`) plus a `?d=YYYY-MM-DD` link. Past dates can be viewed; the score can’t be redone.
 - Mouse, touch or keyboard (type a word and press Enter, or arrow keys + Space)
 - Names and slang are recorded in blue but score nothing
 - Hover over (or tab to) a found or missed word to see its route on the grid:
@@ -21,11 +21,10 @@ Trace words across a fresh toss of letter dice. Drag through touching tiles
   Hey on a loop, with fades. Off by default and remembered; the file only
   downloads when music is first turned on, and it rests while the timer is
   paused or the tab is hidden. Tracks are listed in `src/music.js`
-- Full screen button (corner brackets). Uses the browser's full screen mode
-  where it's allowed (desktop, Android, Safari on iPad). Where it isn't
-  (iPhone, and other iPad browsers if they don't offer it), the button
-  explains Add to Home Screen; the manifest
-  and icons in `icons/` make the home-screen version open without browser bars
+- Full screen button (corner brackets), only where the browser can actually
+  go full screen (desktop, Android, Safari on iPad). Hidden on iPhone. The
+  manifest and icons in `icons/` still let a home-screen version open without
+  browser bars
 - Reroll, or changing the grid, timer or 3-letter rule, first asks "Start a
   new board?" (Keep playing / New board), except once a game has finished
   or no words have been found yet (so opening today’s puzzle from an

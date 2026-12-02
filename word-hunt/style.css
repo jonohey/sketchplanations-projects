@@ -358,6 +358,45 @@ svg .dot {
   margin: 0;
 }
 
+.today-cal {
+  width: 36px;
+  height: 36px;
+  margin: 4px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+.today-cal:hover {
+  background: var(--accent);
+}
+
+.today-cal:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+
+.today-cal svg,
+.today-num {
+  grid-area: 1 / 1;
+}
+
+.today-cal svg {
+  width: 22px;
+  height: 22px;
+}
+
+.today-num {
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding-top: 10px;
+  pointer-events: none;
+}
+
 .today-btn {
   flex: 0 0 auto;
   height: 38px;
@@ -400,8 +439,10 @@ svg .dot {
 
 .app[data-mode="daily"] #btn-share,
 .app[data-mode="daily"] #btn-settings,
+.app[data-mode="daily"] #btn-today,
 html[data-daily-boot="ready"] #btn-share,
-html[data-daily-boot="ready"] #btn-settings {
+html[data-daily-boot="ready"] #btn-settings,
+html[data-daily-boot="ready"] #btn-today {
   display: none;
 }
 
@@ -409,8 +450,8 @@ html[data-daily-boot="ready"] #btn-settings {
   display: inline-flex;
 }
 
-/* Daily start/playing: hide the whole control row. After a finish, keep the
-   side button so you can hop back to Just play without grid/timer chrome. */
+/* Daily start/playing: hide the whole control row. After a finish, Just play
+   stays so you can hop back without grid/timer chrome. */
 .app[data-daily-phase="ready"] .controls,
 .app[data-daily-phase="playing"] .controls {
   display: none;
