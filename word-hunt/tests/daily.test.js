@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   DAILY_SIZE,
   DAILY_TIMER_MINUTES,
@@ -8,19 +9,29 @@ import {
   mulberry32,
   hashString,
   isValidPuzzleDate,
-  puzzleDateUTC,
+  puzzleDateLocal,
   clampPuzzleDate,
   formatPuzzleDate,
+  formatPuzzleDateShort,
   rollDailyBoard,
   longestWordLength,
   dailyShareText,
   readDailyParam,
   getDailyResult,
   saveDailyResult,
+  loadDailyRun,
+  saveDailyRun,
+  clearDailyRun,
   resultFromGame,
+  runFromGame,
   publishDailyResult,
 } from "../src/daily.js";
-import { hasGoodVowelMix } from "../src/logic.js";
+import {
+  decodeWords,
+  makeDictionary,
+  hasGoodVowelMix,
+  minWordsOnBoard,
+} from "../src/logic.js";
 
 function memoryStore(start = {}) {
   const data = { ...start };
@@ -29,8 +40,20 @@ function memoryStore(start = {}) {
     setItem: (k, v) => {
       data[k] = String(v);
     },
+    removeItem: (k) => {
+      delete data[k];
+    },
     _data: data,
   };
+}
+
+function shippedDict() {
+  const read = (f) => readFileSync(new URL(`../words/${f}`, import.meta.url), "utf8");
+  return makeDictionary(decodeWords(read("words.txt")), read("extra.txt").split("\n"), {
+    usOnly: read("us-only.txt").split("\n"),
+    gbExtra: read("gb-extra.txt").split("\n"),
+    usWords: read("us-words.txt").split("\n"),
+  });
 }
 
 test("daily puzzle is locked to 4x4, 1 minute, 4+ letters, British English", () => {
@@ -47,9 +70,9 @@ test("puzzle dates are YYYY-MM-DD and reject impossible days", () => {
   assert.ok(!isValidPuzzleDate("2026-02-31"));
   assert.ok(!isValidPuzzleDate("26-12-02"));
   assert.ok(!isValidPuzzleDate(""));
-  assert.equal(puzzleDateUTC(new Date("2026-12-02T09:15:00.000Z")), "2026-12-02");
-  assert.equal(puzzleDateUTC(new Date("2026-12-02T23:59:59.999Z")), "2026-12-02");
-  assert.equal(puzzleDateUTC(new Date("2026-12-03T00:00:00.000Z")), "2026-12-03");
+  assert.equal(puzzleDateLocal(new Date(2026, 11, 2, 9, 15)), "2026-12-02");
+  assert.equal(puzzleDateLocal(new Date(2026, 11, 2, 23, 59)), "2026-12-02");
+  assert.equal(puzzleDateLocal(new Date(2026, 11, 3, 0, 0)), "2026-12-03");
 });
 
 test("future puzzle dates clamp to today so tomorrow's board stays hidden", () => {
@@ -59,58 +82,70 @@ test("future puzzle dates clamp to today so tomorrow's board stays hidden", () =
   assert.equal(clampPuzzleDate("nope", "2026-12-02"), "2026-12-02");
 });
 
-test("formatPuzzleDate is UTC and British-style", () => {
+test("formatPuzzleDate is calendar-date and British-style", () => {
   assert.equal(formatPuzzleDate("2026-12-02"), "Wednesday 2 December 2026");
+  assert.equal(formatPuzzleDateShort("2026-12-02"), "2/12/26");
 });
 
-test("the same date always rolls the same 4x4 board", () => {
-  const a = rollDailyBoard("2026-12-02");
-  const b = rollDailyBoard("2026-12-02");
-  assert.deepEqual(a, b);
-  assert.equal(a.length, 16);
-  assert.ok(hasGoodVowelMix(a));
-  // Frozen snapshot: if this fails, the seed or dice changed and today's
-  // board would not match what people already played.
-  assert.deepEqual(a, ["t", "d", "b", "c", "i", "m", "r", "a", "e", "e", "v", "e", "e", "l", "m", "b"]);
+test("the same date always rolls the same 4x4 board with enough words", () => {
+  const dict = shippedDict();
+  const a = rollDailyBoard("2026-12-02", dict);
+  const b = rollDailyBoard("2026-12-02", dict);
+  assert.deepEqual(a.tiles, b.tiles);
+  assert.equal(a.tiles.length, 16);
+  assert.ok(hasGoodVowelMix(a.tiles));
+  assert.ok(a.solution.length >= minWordsOnBoard(4, 4));
+  // Frozen snapshot: if this fails, the seed, dice or word-count filter changed.
+  assert.deepEqual(a.tiles, [
+    "e", "w", "e", "t", "l", "o", "p", "a", "h", "y", "i", "r", "e", "i", "t", "t",
+  ]);
+});
+
+test("without a dictionary the daily board is not chosen yet", () => {
+  assert.deepEqual(rollDailyBoard("2026-12-02", null), { tiles: null, solution: null });
 });
 
 test("different dates (usually) get different boards", () => {
-  const a = rollDailyBoard("2026-12-02");
-  const b = rollDailyBoard("2026-12-03");
-  assert.notDeepEqual(a, b);
+  const dict = shippedDict();
+  const a = rollDailyBoard("2026-12-02", dict);
+  const b = rollDailyBoard("2026-12-03", dict);
+  assert.notDeepEqual(a.tiles, b.tiles);
 });
 
 test("a year of daily boards are all playable 4x4s", () => {
+  const dict = shippedDict();
+  const min = minWordsOnBoard(4, 4);
   const seen = new Set();
   for (let i = 0; i < 365; i++) {
     const d = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
-    const tiles = rollDailyBoard(d);
+    const { tiles, solution } = rollDailyBoard(d, dict);
     assert.equal(tiles.length, 16, d);
     assert.ok(hasGoodVowelMix(tiles), d);
+    assert.ok(solution.length >= min, `${d} has ${solution.length} words`);
     seen.add(tiles.join(""));
   }
   assert.ok(seen.size > 300, "almost every day should be a distinct board");
 });
 
 test("mulberry32 is deterministic", () => {
-  const r1 = mulberry32(hashString("word-hunt:daily:v1:2026-12-02"));
-  const r2 = mulberry32(hashString("word-hunt:daily:v1:2026-12-02"));
+  const r1 = mulberry32(hashString("word-hunt:daily:v2:2026-12-02"));
+  const r2 = mulberry32(hashString("word-hunt:daily:v2:2026-12-02"));
   assert.deepEqual([r1(), r1(), r1()], [r2(), r2(), r2()]);
   assert.ok(r1() >= 0 && r1() < 1);
 });
 
-test("share text matches the spec shape", () => {
+test("share text matches the Wordle-style card", () => {
   assert.equal(
-    dailyShareText({ date: "2026-12-02", score: 12, longest: 6 }),
-    "Today's Word Hunt (2026-12-02) — 12 points, longest word 6 letters",
+    dailyShareText({ date: "2026-12-02", score: 16, longest: 8 }),
+    "🔎 WordHunt 2/12/26:\n16pts, longest 8 letters",
   );
   assert.equal(
     dailyShareText({ date: "2026-12-02", score: 1, longest: 4 }),
-    "Today's Word Hunt (2026-12-02) — 1 point, longest word 4 letters",
+    "🔎 WordHunt 2/12/26:\n1pt, longest 4 letters",
   );
   assert.equal(
     dailyShareText({ date: "2026-12-02", score: 0, longest: 0 }),
-    "Today's Word Hunt (2026-12-02) — 0 points, no scoring words",
+    "🔎 WordHunt 2/12/26:\n0pts",
   );
 });
 
@@ -144,10 +179,30 @@ test("the first daily result for a date sticks", () => {
   assert.equal(getDailyResult("2026-12-03", store), null);
 });
 
+test("an in-progress daily run can be saved and cleared", () => {
+  const store = memoryStore();
+  const game = {
+    dailyDate: "2026-12-02",
+    score: 3,
+    tiles: ["a", "b"],
+    found: new Map([["able", { kind: "word", display: "able", points: 1, path: [0, 1, 2, 3] }]]),
+  };
+  saveDailyRun(runFromGame(game, 41234, true), store);
+  const run = loadDailyRun(store);
+  assert.equal(run.date, "2026-12-02");
+  assert.equal(run.remaining, 41234);
+  assert.equal(run.paused, true);
+  assert.equal(run.score, 3);
+  assert.equal(run.words.length, 1);
+  clearDailyRun("2026-12-02", store);
+  assert.equal(loadDailyRun(store), null);
+});
+
 test("resultFromGame snapshots score, longest word and found words", () => {
   const game = {
     dailyDate: "2026-12-02",
     score: 5,
+    tiles: ["c", "a", "t"],
     found: new Map([
       ["tree", { kind: "word", display: "tree", points: 1, usWord: false, path: [0, 1, 2, 3] }],
       ["quiet", { kind: "word", display: "quiet", points: 2, usWord: false, path: [4, 5, 6, 7, 8] }],
@@ -159,6 +214,7 @@ test("resultFromGame snapshots score, longest word and found words", () => {
   assert.equal(result.longest, 5);
   assert.equal(result.words.length, 3);
   assert.deepEqual(result.words[0].path, [0, 1, 2, 3]);
+  assert.deepEqual(result.tiles, ["c", "a", "t"]);
 });
 
 test("publishDailyResult is a local-only stub until we add a backend", async () => {

@@ -1,23 +1,31 @@
-// Daily Puzzle: one 4×4 board per calendar day, the same for everyone.
+// Daily Puzzle: one 4×4 board per local calendar day.
 //
-// The board is derived from the date with a seeded RNG — no server is needed
-// for "same board for everyone". Scores are stored in localStorage on this
-// device. A later pass can post { date, score, longest } to Supabase if we
-// want a global leaderboard; see publishDailyResult().
+// People in different timezones may see different "todays", but everyone
+// whose local date is 2 December gets the same letters. The board is a
+// seeded toss of the existing dice — no server required. Scores stay in
+// localStorage on this device. publishDailyResult() is a no-op hook for a
+// future leaderboard.
 
-import { rollBoard, hasGoodVowelMix } from "./logic.js";
+import {
+  rollBoard,
+  hasGoodVowelMix,
+  solve,
+  minWordsOnBoard,
+} from "./logic.js";
 
 export const DAILY_SIZE = 4;
 export const DAILY_TIMER_MINUTES = 1;
 export const DAILY_MIN_WORD = 4;
 export const DAILY_BRITISH = true;
 export const DAILY_STORE_KEY = "word-hunt:daily";
+export const DAILY_RUN_KEY = "word-hunt:daily-run";
 export const DAILY_PARAM = "d";
-// Bump the seed version if the dice set changes, so old dates don't silently
-// get a different board from the one people already played.
-const SEED_PREFIX = "word-hunt:daily:v1:";
+// v2: boards must also pass the usual "enough words" filter, so the seed
+// string changed and old v1 dates would not match.
+const SEED_PREFIX = "word-hunt:daily:v2:";
 
-/** mulberry32: a tiny seeded PRNG that returns [0, 1), like Math.random. */
+/** mulberry32: a tiny seeded PRNG that returns [0, 1), like Math.random.
+ *  Same seed → same sequence, so the same date always tosses the same dice. */
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function rand() {
@@ -39,6 +47,10 @@ export function hashString(s) {
   return h >>> 0;
 }
 
+export function dailyRng(dateStr) {
+  return mulberry32(hashString(SEED_PREFIX + dateStr));
+}
+
 export function isValidPuzzleDate(s) {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const [y, m, d] = s.split("-").map(Number);
@@ -46,16 +58,19 @@ export function isValidPuzzleDate(s) {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
-/** Today's puzzle date as YYYY-MM-DD in UTC. */
-export function puzzleDateUTC(now = new Date()) {
-  return now.toISOString().slice(0, 10);
+/** Today's puzzle date as YYYY-MM-DD in the player's local timezone. */
+export function puzzleDateLocal(now = new Date()) {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 /**
- * Use a requested date if it's valid and not in the future; otherwise today.
- * Future dates are refused so the link can't leak tomorrow's board.
+ * Use a requested date if it's valid and not in the future (local today);
+ * otherwise today. Future dates are refused so the link can't leak tomorrow.
  */
-export function clampPuzzleDate(requested, today = puzzleDateUTC()) {
+export function clampPuzzleDate(requested, today = puzzleDateLocal()) {
   if (!isValidPuzzleDate(requested) || requested > today) return today;
   return requested;
 }
@@ -66,7 +81,7 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-/** "Wednesday 2 December 2026" for a YYYY-MM-DD (read as UTC). */
+/** "Wednesday 2 December 2026" for a YYYY-MM-DD (calendar date, not a timezone). */
 export function formatPuzzleDate(dateStr) {
   if (!isValidPuzzleDate(dateStr)) return dateStr;
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -74,17 +89,32 @@ export function formatPuzzleDate(dateStr) {
   return `${WEEKDAYS[dt.getUTCDay()]} ${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+/** "2/12/26" — day/month/year, for the share card. */
+export function formatPuzzleDateShort(dateStr) {
+  if (!isValidPuzzleDate(dateStr)) return dateStr;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return `${d}/${m}/${String(y).slice(2)}`;
+}
+
 /**
  * Toss today's 4×4. Retries with the same seed until the vowel mix is
- * playable. Word-count is *not* used as a filter: that would make the board
- * change if the dictionary is updated.
+ * playable *and* the board has at least as many words as a practice toss
+ * would require. Needs the dictionary; without it returns { tiles: null }.
  */
-export function rollDailyBoard(dateStr, rand = mulberry32(hashString(SEED_PREFIX + dateStr))) {
+export function rollDailyBoard(dateStr, dict, rand = dailyRng(dateStr)) {
+  if (!dict) return { tiles: null, solution: null };
+  const minWords = minWordsOnBoard(DAILY_SIZE, DAILY_MIN_WORD);
   for (let attempt = 0; attempt < 40; attempt++) {
     const tiles = rollBoard(DAILY_SIZE, rand);
-    if (hasGoodVowelMix(tiles)) return tiles;
+    if (!hasGoodVowelMix(tiles)) continue;
+    const solution = solve(tiles, DAILY_SIZE, dict, DAILY_MIN_WORD, DAILY_BRITISH);
+    if (solution.length >= minWords) return { tiles, solution };
   }
-  return rollBoard(DAILY_SIZE, rand);
+  const tiles = rollBoard(DAILY_SIZE, rand);
+  return {
+    tiles,
+    solution: solve(tiles, DAILY_SIZE, dict, DAILY_MIN_WORD, DAILY_BRITISH),
+  };
 }
 
 /** Longest scoring word (letter count; Qu is two letters). */
@@ -97,11 +127,16 @@ export function longestWordLength(found) {
   return best;
 }
 
+/**
+ * Wordle-style share card:
+ *   🔎 WordHunt 2/12/26:
+ *   16pts, longest 8 letters
+ */
 export function dailyShareText({ date, score, longest }) {
-  const pts = `${score} ${score === 1 ? "point" : "points"}`;
-  const long =
-    longest > 0 ? `longest word ${longest} ${longest === 1 ? "letter" : "letters"}` : "no scoring words";
-  return `Today's Word Hunt (${date}) — ${pts}, ${long}`;
+  const when = formatPuzzleDateShort(date);
+  const pts = `${score}pt${score === 1 ? "" : "s"}`;
+  const line2 = longest > 0 ? `${pts}, longest ${longest} letters` : pts;
+  return `🔎 WordHunt ${when}:\n${line2}`;
 }
 
 /** Read `?d=` / `?d=YYYY-MM-DD` from a query string. */
@@ -125,15 +160,30 @@ function storageOf(store) {
   }
 }
 
-export function loadDailyResults(store) {
+function readJson(store, key) {
   const s = storageOf(store);
-  if (!s) return {};
+  if (!s) return null;
   try {
-    const data = JSON.parse(s.getItem(DAILY_STORE_KEY) || "{}");
-    return data && typeof data === "object" ? data : {};
+    return JSON.parse(s.getItem(key) || "null");
   } catch {
-    return {};
+    return null;
   }
+}
+
+function writeJson(store, key, value) {
+  const s = storageOf(store);
+  if (!s) return;
+  try {
+    if (value === null) s.removeItem(key);
+    else s.setItem(key, JSON.stringify(value));
+  } catch {
+    /* quota / private mode */
+  }
+}
+
+export function loadDailyResults(store) {
+  const data = readJson(store, DAILY_STORE_KEY);
+  return data && typeof data === "object" && !Array.isArray(data) ? data : {};
 }
 
 export function getDailyResult(dateStr, store) {
@@ -142,27 +192,36 @@ export function getDailyResult(dateStr, store) {
 
 /**
  * Record the first finish for this date. Later calls keep the original,
- * so a replay on another device profile / cleared storage is a separate
- * matter, but this tab can't overwrite today's score.
+ * so this device can't overwrite today's score.
  */
 export function saveDailyResult(dateStr, result, store) {
-  const s = storageOf(store);
   const all = loadDailyResults(store);
   if (all[dateStr]) return all[dateStr];
   const saved = { ...result, date: dateStr };
   all[dateStr] = saved;
-  if (s) {
-    try {
-      s.setItem(DAILY_STORE_KEY, JSON.stringify(all));
-    } catch {
-      /* quota / private mode */
-    }
-  }
+  writeJson(store, DAILY_STORE_KEY, all);
   return saved;
 }
 
-export function resultFromGame(game) {
-  const words = [...game.found.entries()].map(([word, e]) => ({
+export function loadDailyRun(store) {
+  const run = readJson(store, DAILY_RUN_KEY);
+  if (!run || typeof run !== "object" || !isValidPuzzleDate(run.date)) return null;
+  return run;
+}
+
+export function saveDailyRun(run, store) {
+  if (!run?.date) return;
+  writeJson(store, DAILY_RUN_KEY, run);
+}
+
+export function clearDailyRun(dateStr, store) {
+  const run = loadDailyRun(store);
+  if (dateStr && run && run.date !== dateStr) return;
+  writeJson(store, DAILY_RUN_KEY, null);
+}
+
+export function snapshotFound(found) {
+  return [...found.entries()].map(([word, e]) => ({
     word,
     kind: e.kind,
     display: e.display,
@@ -170,17 +229,30 @@ export function resultFromGame(game) {
     usWord: Boolean(e.usWord),
     path: Array.isArray(e.path) ? e.path.slice() : [],
   }));
+}
+
+export function resultFromGame(game) {
   return {
     date: game.dailyDate,
     score: game.score,
     longest: longestWordLength(game.found),
-    words,
+    words: snapshotFound(game.found),
+    tiles: Array.isArray(game.tiles) ? game.tiles.slice() : [],
+  };
+}
+
+export function runFromGame(game, remaining, paused) {
+  return {
+    ...resultFromGame(game),
+    remaining: Math.max(0, Math.round(remaining)),
+    paused: Boolean(paused),
   };
 }
 
 /**
- * Stub: no backend yet. Daily boards don't need one; scores are local.
- * Swap this for a Supabase insert if we add a leaderboard.
+ * Hook for a future daily leaderboard. Currently does nothing: scores stay
+ * on this device, and sharing is copy-to-clipboard. When we add Supabase
+ * (or similar), this is the insert point.
  */
 export async function publishDailyResult(_result) {
   return { ok: false, reason: "local-only" };

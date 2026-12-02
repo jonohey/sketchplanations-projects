@@ -4,7 +4,7 @@ Trace words across a fresh toss of letter dice. Drag through touching tiles
 (sides and diagonals, no reusing or skipping a tile), let go to play the word.
 
 - Practice: grids from 3×3 to 6×6, untimed or 1 / 2 / 3 minute timer, reroll whenever you like
-- Daily puzzle: the same 4×4 for everyone that UTC day, with a ready screen then a one-minute round. One finish per day on this device (score and longest word are stored locally). Share copies a Wordle-style result plus a `?d=YYYY-MM-DD` link so a friend can play that day's board
+- Daily puzzle: the same 4×4 for everyone on that **local** calendar date, with a ready screen then a one-minute round. Boards use the usual “enough words” filter. One recorded score per day on this device; a refresh mid-round resumes remaining time. Share copies a Wordle-style card (`🔎 WordHunt 2/12/26:`) plus a `?d=YYYY-MM-DD` link. Past dates can be viewed; the score can’t be redone.
 - Mouse, touch or keyboard (type a word and press Enter, or arrow keys + Space)
 - Names and slang are recorded in blue but score nothing
 - Hover over (or tab to) a found or missed word to see its route on the grid:

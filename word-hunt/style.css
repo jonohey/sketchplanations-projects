@@ -587,8 +587,9 @@ svg .dot {
   opacity: 0.85;
 }
 
-/* Daily ready: hide the letters entirely so the board isn't leaked by the blur. */
-.play.daily-wait .board {
+/* Daily ready / pause: hide the letters entirely so the board isn't leaked by the blur. */
+.play.daily-wait .board,
+.app[data-mode="daily"] .play.paused:not(.peek) .board {
   filter: none;
   opacity: 0;
 }
