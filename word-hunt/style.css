@@ -287,7 +287,6 @@ svg .dot {
   padding-top: 4px;
 }
 
-.home,
 .icon-btn {
   display: inline-grid;
   place-items: center;
@@ -300,18 +299,11 @@ svg .dot {
   cursor: pointer;
 }
 
-.home {
-  width: 32px;
-  margin-left: -6px;
-}
-
-.home svg,
 .icon-btn svg {
   width: 24px;
   height: 24px;
 }
 
-.home:hover,
 .icon-btn:hover {
   background: var(--hover);
 }
@@ -325,6 +317,11 @@ svg .dot {
 @media (max-width: 400px) {
   .top-actions .icon-btn {
     width: 38px;
+  }
+
+  .top-actions .today-cal {
+    width: 44px;
+    height: 44px;
   }
 
   .top h1 {
@@ -360,8 +357,80 @@ svg .dot {
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: 10px;
   margin: 0;
+}
+
+.today-cal {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.today-cal svg,
+.today-num {
+  grid-area: 1 / 1;
+}
+
+.today-cal svg {
+  width: 34px;
+  height: 34px;
+}
+
+.today-cal svg rect {
+  fill: var(--accent);
+}
+
+.today-num {
+  align-self: end;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 0 9px;
+  color: var(--on-accent);
+  pointer-events: none;
+}
+
+.practice-opts {
+  display: flex;
+  gap: 10px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.practice-opts .seg {
+  flex: 1;
+  min-width: 0;
+}
+
+.app[data-mode="daily"] #btn-reroll {
+  display: none;
+}
+
+.app[data-mode="daily"] #btn-peek {
+  display: none;
+}
+
+.app[data-mode="daily"] #btn-share,
+.app[data-mode="daily"] #btn-settings,
+.app[data-mode="daily"] #btn-today {
+  display: none;
+}
+
+.app[data-mode="daily"]:is([data-daily-phase="done"], [data-daily-phase="admire"]) #btn-reroll {
+  display: inline-flex;
+}
+
+/* Daily: hide Grid/Timer. After a finish, Reroll in the footer starts a free-play board. */
+html[data-daily-boot="ready"] .controls,
+.app[data-mode="daily"] .controls {
+  display: none;
 }
 
 .seg {
@@ -542,6 +611,12 @@ svg .dot {
   transition: filter 0.2s ease;
 }
 
+/* First paint: keep the tray hidden until JS has chosen Daily vs practice. */
+html:not(.app-ready) .board,
+html:not(.app-ready) .found {
+  opacity: 0;
+}
+
 .play.paused:not(.peek) .board,
 .play.paused:not(.peek) .found {
   filter: blur(14px);
@@ -553,8 +628,25 @@ svg .dot {
   opacity: 0.85;
 }
 
-.board-area {
-  position: relative;
+/* Daily ready / mid-round pause: hide the letters so they aren't leaked. */
+.play.daily-wait .board,
+.play.daily-wait .found,
+.app[data-mode="daily"] .play.paused:not(.peek):not(.daily-done) .board {
+  filter: none;
+  opacity: 0;
+}
+
+/* Finish card sits on the board, which stays visible behind it. */
+.play.daily-done .board {
+  filter: none;
+  opacity: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.play.daily-done .found {
+  filter: none;
+  opacity: 1;
 }
 
 .pause-card {
@@ -592,9 +684,189 @@ svg .dot {
   gap: 10px;
 }
 
+.daily-card {
+  width: min(340px, 94%);
+}
+
+.daily-card .pause-title {
+  margin-bottom: 0;
+  font-size: 1.85rem;
+}
+
+.daily-card .pause-sub {
+  margin: 4px 0 4px;
+}
+
+.daily-stats {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.daily-longest {
+  margin: 14px 0 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.daily-word {
+  margin: 10px 0 16px;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 1.7rem;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+}
+
+.daily-word[hidden] + .pause-actions {
+  margin-top: 14px;
+}
+
+.daily-mark,
+.daily-blurb {
+  display: none;
+}
+
+/* First load: a landing page, not a modal on a hidden board. */
+html[data-daily-boot="ready"] .top,
+.app.daily-landing .top {
+  position: absolute;
+  top: max(6px, env(safe-area-inset-top));
+  left: max(var(--pad), env(safe-area-inset-left));
+  right: max(var(--pad), env(safe-area-inset-right));
+  z-index: 6;
+  width: auto;
+  min-height: 44px;
+  justify-content: flex-end;
+}
+
+html[data-daily-boot="ready"] .top h1,
+html[data-daily-boot="ready"] .status,
+html[data-daily-boot="ready"] .found,
+html[data-daily-boot="ready"] .bar,
+.app.daily-landing .top h1,
+.app.daily-landing .status,
+.app.daily-landing .found,
+.app.daily-landing .bar {
+  display: none;
+}
+
+html[data-daily-boot="ready"] .top-actions .icon-btn:not(#btn-help),
+.app.daily-landing .top-actions .icon-btn:not(#btn-help) {
+  display: none;
+}
+
+html[data-daily-boot="ready"] #daily-card[hidden],
+.app.daily-landing .daily-card {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 56px 24px 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-daily-boot="ready"] .daily-mark,
+.app.daily-landing .daily-mark {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 104px;
+  margin: 0 0 22px;
+  padding: 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--tray);
+  box-shadow: 3px 4px 0 var(--shadow);
+  order: 1;
+}
+
+.daily-mark span {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid var(--ink);
+  border-radius: 18%;
+  background: var(--tile);
+  color: var(--tile-ink);
+  box-shadow: 2px 2px 0 var(--shadow);
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1;
+  padding-top: 0.14em;
+}
+
+html[data-daily-boot="ready"] .daily-card .pause-title,
+.app.daily-landing .daily-card .pause-title {
+  order: 2;
+  font-size: 2.55rem;
+  margin: 0;
+}
+
+html[data-daily-boot="ready"] .daily-blurb,
+.app.daily-landing .daily-blurb {
+  display: block;
+  order: 3;
+  margin: 12px 0 26px;
+  max-width: 16.5em;
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+html[data-daily-boot="ready"] .pause-actions,
+.app.daily-landing .pause-actions {
+  order: 4;
+  margin: 0;
+}
+
+html[data-daily-boot="ready"] .pause-actions .btn,
+.app.daily-landing .pause-actions .btn {
+  min-width: 118px;
+}
+
+html[data-daily-boot="ready"] .daily-card .pause-sub,
+.app.daily-landing .daily-card .pause-sub {
+  order: 5;
+  margin: 22px 0 0;
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  html[data-daily-boot="ready"] .app,
+  .app.daily-landing {
+    display: flex;
+    flex-direction: column;
+    grid-template-areas: none;
+    grid-template-columns: none;
+  }
+
+  html[data-daily-boot="ready"] .play,
+  .app.daily-landing .play {
+    display: flex;
+  }
+}
+
 /* ---------- board ---------- */
 
 .board-area {
+  position: relative;
   flex: 1000 1 0;
   min-height: 120px;
   max-height: min(calc(100vw - 2 * var(--pad)), var(--board-max));
@@ -823,6 +1095,7 @@ svg .dot {
   margin: 4px 0 0;
   color: var(--ink-soft);
   font-size: 0.95rem;
+  text-align: center;
 }
 
 .chips {
@@ -943,15 +1216,18 @@ svg .dot {
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 46px;
-  padding: 0 16px;
+  padding: 1px 16px 0;
   border: 2.5px solid var(--ink);
   border-radius: 14px;
   background: var(--paper);
   box-shadow: 2px 3px 0 var(--shadow);
   font-weight: 700;
   font-size: 1rem;
+  line-height: 1;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -963,6 +1239,13 @@ svg .dot {
 .btn.primary {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+  box-shadow: 2px 3px 0 var(--shadow);
 }
 
 .btn svg {
@@ -1202,7 +1485,7 @@ dialog p {
   padding: 4px 2px;
 }
 
-.scoring th[scope="row"] {
+.scoring th:first-child {
   text-align: left;
   padding-left: 8px;
 }

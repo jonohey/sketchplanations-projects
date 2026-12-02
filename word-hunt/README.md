@@ -3,7 +3,8 @@
 Trace words across a fresh toss of letter dice. Drag through touching tiles
 (sides and diagonals, no reusing or skipping a tile), let go to play the word.
 
-- Grids from 3×3 to 6×6, untimed or 1 / 2 / 3 minute timer
+- Practice: grids from 3×3 to 6×6, untimed or 1 / 2 / 3 minute timer, reroll whenever you like
+- Daily puzzle: the same 4×4 for everyone on that **local** calendar date. The first visit of the day opens a landing (WORD mark, Word Hunt, a short how-to, **Play** / **Not now**, date in small type) if it isn’t done. Not now goes to a free-play board; Play begins the one-minute timer. Closing the tab mid-round comes back to a **Welcome back** landing with words found, time left, **Resume** / **Not now**. Pause hides the board until you resume (no Show board, so you can’t peek). Later visits open a free-play board; a coloured calendar in the header opens **Today’s puzzle** (or **Today’s result** once you’ve played). From the result, **Reroll** starts a free-play board. Boards use the usual “enough words” filter. One recorded score per day on this device. Finish titles: Time's up (0), All done! (1–10), 👏 Bravo! (above 10), with the date, points, longest word on the card and the board still visible behind it. Share copies a Wordle-style card (`🔎 WordHunt, 2 Dec 26:` / `1pt, Longest word: 4 letters`) plus a `?d=YYYY-MM-DD` link. Past dates can be viewed; the score can’t be redone.
 - Mouse, touch or keyboard (type a word and press Enter, or arrow keys + Space)
 - Names and slang are recorded in blue but score nothing
 - Hover over (or tab to) a found or missed word to see its route on the grid:
@@ -20,13 +21,14 @@ Trace words across a fresh toss of letter dice. Drag through touching tiles
   Hey on a loop, with fades. Off by default and remembered; the file only
   downloads when music is first turned on, and it rests while the timer is
   paused or the tab is hidden. Tracks are listed in `src/music.js`
-- Full screen button (corner brackets). Uses the browser's full screen mode
-  where it's allowed (desktop, Android, Safari on iPad). Where it isn't
-  (iPhone, and other iPad browsers if they don't offer it), the button
-  explains Add to Home Screen; the manifest
-  and icons in `icons/` make the home-screen version open without browser bars
+- Full screen button (corner brackets), only where the browser can actually
+  go full screen (desktop, Android, Safari on iPad). Hidden on iPhone. The
+  manifest and icons in `icons/` still let a home-screen version open without
+  browser bars
 - Reroll, or changing the grid, timer or 3-letter rule, first asks "Start a
   new board?" (Keep playing / New board), except once a game has finished
+  or no words have been found yet (so opening today’s puzzle from an
+  unused board isn’t a confusing confirm)
 - British English by default: American spellings (color, center, realize,
   traveled) score nothing and go in the "No points" list with a 🇺🇸;
   American words with a different British word (faucet, sidewalk, zucchini,
@@ -50,7 +52,8 @@ static server, e.g. `python3 -m http.server` from the repo root.
 |------|------|
 | `index.html`, `style.css` | Page and styles (mobile first; landscape phones get a side-by-side layout) |
 | `src/logic.js` | Pure logic: dice, adjacency, scoring, word lookup, solver |
-| `src/main.js` | UI: drag + keyboard input, timer, word lists, dialogs, definition popover |
+| `src/daily.js` | Daily puzzle: seeded board for a calendar date, share text, local score store |
+| `src/main.js` | UI: drag + keyboard input, timer, word lists, dialogs, definition popover, daily overlay |
 | `src/music.js` | Background music: track list, fades, pause handling |
 | `music/` | Music files (AAC, ~96 kbps). Convert with `afconvert -f m4af -d aac -b 96000 in.wav out.m4a` |
 | `src/define.js` | Fetches and caches definitions from Wiktionary's REST API |
