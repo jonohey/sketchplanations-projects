@@ -1715,7 +1715,7 @@ function dailySharePayload() {
   const text =
     game.dailyPhase === "done"
       ? `${dailyShareText({ date: game.dailyDate, score: game.score, longest })}\n${url.href}`
-      : `🔎 WordHunt ${formatPuzzleDateShort(game.dailyDate || puzzleDateLocal())}\n${url.href}`;
+      : `🔎 WordHunt, ${formatPuzzleDateShort(game.dailyDate || puzzleDateLocal())}\n${url.href}`;
   return { url: url.href, text };
 }
 
@@ -1730,7 +1730,7 @@ async function copyDailyShare() {
   }
   if (copied) {
     markCopied();
-    toast(game.dailyPhase === "done" ? "Result copied. Paste it anywhere!" : "Link copied. Send it to a friend!");
+    toast(game.dailyPhase === "done" ? "Result copied. Share with friends!" : "Link copied. Send it to a friend!");
   } else {
     els.shareUrl.value = url;
     openDialog(els.share);

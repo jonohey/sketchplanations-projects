@@ -93,7 +93,7 @@ test("future puzzle dates clamp to today so tomorrow's board stays hidden", () =
 
 test("formatPuzzleDate is calendar-date and British-style", () => {
   assert.equal(formatPuzzleDate("2026-12-02"), "Wednesday 2 December 2026");
-  assert.equal(formatPuzzleDateShort("2026-12-02"), "2/12/26");
+  assert.equal(formatPuzzleDateShort("2026-12-02"), "2 Dec 26");
   assert.equal(formatPuzzleDateCompact("2026-12-02"), "2 Dec 2026");
 });
 
@@ -217,15 +217,15 @@ test("mulberry32 is deterministic", () => {
 test("share text matches the Wordle-style card", () => {
   assert.equal(
     dailyShareText({ date: "2026-12-02", score: 16, longest: 8 }),
-    "🔎 WordHunt 2/12/26:\n16pts, longest 8 letters",
+    "🔎 WordHunt, 2 Dec 26:\n16pts, Longest word: 8 letters",
   );
   assert.equal(
     dailyShareText({ date: "2026-12-02", score: 1, longest: 4 }),
-    "🔎 WordHunt 2/12/26:\n1pt, longest 4 letters",
+    "🔎 WordHunt, 2 Dec 26:\n1pt, Longest word: 4 letters",
   );
   assert.equal(
     dailyShareText({ date: "2026-12-02", score: 0, longest: 0 }),
-    "🔎 WordHunt 2/12/26:\n0pts",
+    "🔎 WordHunt, 2 Dec 26:\n0pts",
   );
 });
 

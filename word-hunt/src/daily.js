@@ -91,11 +91,11 @@ export function formatPuzzleDate(dateStr) {
   return `${WEEKDAYS[dt.getUTCDay()]} ${d} ${MONTHS[m - 1]} ${y}`;
 }
 
-/** "2/12/26" — day/month/year, for the share card. */
+/** "2 Dec 26" — short date for the share card. */
 export function formatPuzzleDateShort(dateStr) {
   if (!isValidPuzzleDate(dateStr)) return dateStr;
   const [y, m, d] = dateStr.split("-").map(Number);
-  return `${d}/${m}/${String(y).slice(2)}`;
+  return `${d} ${MONTHS_SHORT[m - 1]} ${String(y).slice(2)}`;
 }
 
 /** "2 Dec 2026" — short date for the Daily start card. */
@@ -179,14 +179,15 @@ export function longestWordLength(found) {
 
 /**
  * Wordle-style share card:
- *   🔎 WordHunt 2/12/26:
- *   16pts, longest 8 letters
+ *   🔎 WordHunt, 2 Dec 26:
+ *   16pts, Longest word: 8 letters
  */
 export function dailyShareText({ date, score, longest }) {
   const when = formatPuzzleDateShort(date);
   const pts = `${score}pt${score === 1 ? "" : "s"}`;
-  const line2 = longest > 0 ? `${pts}, longest ${longest} letters` : pts;
-  return `🔎 WordHunt ${when}:\n${line2}`;
+  const letters = longest === 1 ? "letter" : "letters";
+  const line2 = longest > 0 ? `${pts}, Longest word: ${longest} ${letters}` : pts;
+  return `🔎 WordHunt, ${when}:\n${line2}`;
 }
 
 /** Read `?d=` / `?d=YYYY-MM-DD` from a query string. */
