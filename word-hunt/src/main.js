@@ -177,6 +177,7 @@ const game = {
 };
 
 let dailyPeek = false; // results overlay hidden so the finished board is visible
+let pendingDailyStart = false; // Play was tapped before today's board had loaded
 
 const input = {
   path: [],
@@ -218,6 +219,11 @@ async function loadDictionary() {
   } catch (err) {
     console.error(err);
     dictFailed = true;
+    pendingDailyStart = false;
+    if (els.dailyGo) {
+      els.dailyGo.textContent = "Play";
+      els.dailyGo.disabled = false;
+    }
     showMessage("Couldn't load the word list — check your connection and reload.", "bad");
     return;
   }
@@ -227,6 +233,7 @@ async function loadDictionary() {
     game.solution = rolled.solution;
     if (game.tiles.length) buildBoard();
     renderDailyOverlay();
+    if (pendingDailyStart) startDailyRound();
   } else {
     game.solution = solve(game.tiles, game.size, dict, game.minWord, game.british);
   }
@@ -284,6 +291,7 @@ function newGame(shared = null, opts = {}) {
   clearHint();
   pathCache.clear();
   dailyPeek = false;
+  pendingDailyStart = false;
 
   const daily = opts.daily || null;
   // Don't write ?d= into the address on a normal Daily visit: that would
@@ -1192,8 +1200,10 @@ function renderDailyOverlay() {
     els.dailyWord.hidden = true;
     els.dailySkip.hidden = false;
     els.dailyGo.hidden = false;
-    els.dailyGo.disabled = !boardReady;
-    els.dailyGo.textContent = boardReady ? "Play" : "Loading…";
+    // Keep "Play" until the player actually taps. The board usually arrives
+    // in a beat; swapping the label to Loading… made the button flash.
+    els.dailyGo.disabled = pendingDailyStart && !boardReady;
+    els.dailyGo.textContent = pendingDailyStart && !boardReady ? "Loading…" : "Play";
     els.dailyShare.hidden = true;
     els.dailyPeekBtn.hidden = true;
   } else if (phase === "admire") {
@@ -1236,7 +1246,13 @@ function renderDailyOverlay() {
 
 function startDailyRound() {
   if (game.mode !== "daily" || game.dailyPhase !== "ready") return;
-  if (game.tiles.length !== DAILY_SIZE * DAILY_SIZE) return;
+  if (game.tiles.length !== DAILY_SIZE * DAILY_SIZE) {
+    pendingDailyStart = true;
+    els.dailyGo.textContent = "Loading…";
+    els.dailyGo.disabled = true;
+    return;
+  }
+  pendingDailyStart = false;
   game.dailyPhase = "playing";
   dailyPeek = false;
   els.clock.disabled = false;
@@ -1868,6 +1884,23 @@ document.addEventListener("fullscreenchange", renderFullscreen);
 document.addEventListener("webkitfullscreenchange", renderFullscreen);
 renderFullscreen();
 
+els.dailyGo.addEventListener("click", startDailyRound);
+els.dailySkip.addEventListener("click", leaveDailyForPractice);
+els.dailyShare.addEventListener("click", () => copyDailyShare());
+els.dailyPeekBtn.addEventListener("click", () => {
+  dailyPeek = true;
+  renderMode();
+  renderDailyOverlay();
+  announce("Showing the board.");
+  els.dailyResults.focus({ preventScroll: true });
+});
+els.dailyResults.addEventListener("click", () => {
+  dailyPeek = false;
+  renderMode();
+  renderDailyOverlay();
+  els.dailyShare.focus({ preventScroll: true });
+});
+
 // ------------------------------------------------------------------ start
 
 applyTheme();
@@ -1916,20 +1949,3 @@ if (fromDaily.daily) {
   } else newGame();
 }
 loadDictionary();
-
-els.dailyGo.addEventListener("click", startDailyRound);
-els.dailySkip.addEventListener("click", leaveDailyForPractice);
-els.dailyShare.addEventListener("click", () => copyDailyShare());
-els.dailyPeekBtn.addEventListener("click", () => {
-  dailyPeek = true;
-  renderMode();
-  renderDailyOverlay();
-  announce("Showing the board.");
-  els.dailyResults.focus({ preventScroll: true });
-});
-els.dailyResults.addEventListener("click", () => {
-  dailyPeek = false;
-  renderMode();
-  renderDailyOverlay();
-  els.dailyShare.focus({ preventScroll: true });
-});

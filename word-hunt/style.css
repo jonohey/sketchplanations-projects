@@ -1214,15 +1214,18 @@ html[data-daily-boot="ready"] .daily-card .pause-sub,
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 46px;
-  padding: 0 16px;
+  padding: 1px 16px 0;
   border: 2.5px solid var(--ink);
   border-radius: 14px;
   background: var(--paper);
   box-shadow: 2px 3px 0 var(--shadow);
   font-weight: 700;
   font-size: 1rem;
+  line-height: 1;
+  text-align: center;
   cursor: pointer;
 }
 
