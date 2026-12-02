@@ -98,13 +98,6 @@ export function formatPuzzleDateShort(dateStr) {
   return `${d} ${MONTHS_SHORT[m - 1]} ${String(y).slice(2)}`;
 }
 
-/** "2 Dec 2026" — short date for the Daily start card. */
-export function formatPuzzleDateCompact(dateStr) {
-  if (!isValidPuzzleDate(dateStr)) return dateStr;
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return `${d} ${MONTHS_SHORT[m - 1]} ${y}`;
-}
-
 /**
  * Finish-card title from the recorded score.
  * 0 points → "Time's up"; 1–10 → "All done!"; above 10 → "👏 Bravo!".
@@ -120,7 +113,7 @@ export function dailyFinishTitle(score) {
  * First visit of the day, or closing the tab mid-round, opens Daily.
  * Not now (even after starting) goes to practice until they tap the calendar.
  */
-export function shouldOpenDailyOnLoad({ today, result, run, skippedDate }) {
+export function shouldOpenDailyOnLoad({ today, result, skippedDate }) {
   if (result) return false;
   if (skippedDate === today) return false;
   return true;
@@ -128,8 +121,8 @@ export function shouldOpenDailyOnLoad({ today, result, run, skippedDate }) {
 
 /** Scoring words saved on a daily run (names/slang don't count). */
 export function scoringWordCount(words) {
-  if (!Array.isArray(words)) return 0;
-  return words.filter((w) => w && w.kind === "word").length;
+  const list = words instanceof Map ? [...words.values()] : Array.isArray(words) ? words : [];
+  return list.filter((w) => w && w.kind === "word").length;
 }
 
 /** Welcome-back line: words found and time still on the clock. */

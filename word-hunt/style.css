@@ -319,6 +319,11 @@ svg .dot {
     width: 38px;
   }
 
+  .top-actions .today-cal {
+    width: 44px;
+    height: 44px;
+  }
+
   .top h1 {
     font-size: 1.55rem;
   }
@@ -359,23 +364,12 @@ svg .dot {
 }
 
 .today-cal {
-  width: 36px;
-  height: 36px;
-  margin: 4px 3px;
-  border: 2px solid var(--ink);
-  border-radius: 11px;
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 2px 2px 0 var(--shadow);
-}
-
-.today-cal:hover {
-  background: var(--accent);
-}
-
-.today-cal:active {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--shadow);
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
 }
 
 .today-cal svg,
@@ -384,16 +378,21 @@ svg .dot {
 }
 
 .today-cal svg {
-  width: 22px;
-  height: 22px;
+  width: 34px;
+  height: 34px;
+}
+
+.today-cal svg rect {
+  fill: var(--accent);
 }
 
 .today-num {
+  align-self: end;
   font-family: var(--hand);
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: 1rem;
   line-height: 1;
-  padding-top: 10px;
+  padding: 0 0 9px;
   pointer-events: none;
 }
 
@@ -431,6 +430,7 @@ html[data-daily-boot="ready"] #btn-today {
 }
 
 /* Daily: hide Grid/Timer. After a finish, Reroll in the footer starts a free-play board. */
+html[data-daily-boot="ready"] .controls,
 .app[data-mode="daily"] .controls {
   display: none;
 }
@@ -619,10 +619,6 @@ html:not(.app-ready) .found {
   opacity: 0;
 }
 
-html[data-daily-boot="ready"] .controls {
-  display: none;
-}
-
 .play.paused:not(.peek) .board,
 .play.paused:not(.peek) .found {
   filter: blur(14px);
@@ -653,10 +649,6 @@ html[data-daily-boot="ready"] .controls {
 .play.daily-done .found {
   filter: none;
   opacity: 1;
-}
-
-.board-area {
-  position: relative;
 }
 
 .pause-card {
@@ -707,14 +699,6 @@ html[data-daily-boot="ready"] .controls {
   margin: 4px 0 4px;
 }
 
-.daily-card .pause-sub.daily-date {
-  margin: 4px 0 16px;
-  font-family: var(--hand);
-  font-weight: 700;
-  font-size: 1.35rem;
-  color: var(--ink);
-}
-
 .daily-stats {
   margin: 0;
   font-weight: 700;
@@ -749,7 +733,7 @@ html[data-daily-boot="ready"] .controls {
 
 /* First load: a landing page, not a modal on a hidden board. */
 html[data-daily-boot="ready"] .top,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .top {
+.app.daily-landing .top {
   position: absolute;
   top: max(6px, env(safe-area-inset-top));
   left: max(var(--pad), env(safe-area-inset-left));
@@ -764,20 +748,20 @@ html[data-daily-boot="ready"] .top h1,
 html[data-daily-boot="ready"] .status,
 html[data-daily-boot="ready"] .found,
 html[data-daily-boot="ready"] .bar,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .top h1,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .status,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .found,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .bar {
+.app.daily-landing .top h1,
+.app.daily-landing .status,
+.app.daily-landing .found,
+.app.daily-landing .bar {
   display: none;
 }
 
 html[data-daily-boot="ready"] .top-actions .icon-btn:not(#btn-help),
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .top-actions .icon-btn:not(#btn-help) {
+.app.daily-landing .top-actions .icon-btn:not(#btn-help) {
   display: none;
 }
 
 html[data-daily-boot="ready"] #daily-card[hidden],
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-card {
+.app.daily-landing .daily-card {
   position: fixed;
   inset: 0;
   z-index: 4;
@@ -796,7 +780,7 @@ html[data-daily-boot="ready"] #daily-card[hidden],
 }
 
 html[data-daily-boot="ready"] .daily-mark,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-mark {
+.app.daily-landing .daily-mark {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
@@ -827,14 +811,14 @@ html[data-daily-boot="ready"] .daily-mark,
 }
 
 html[data-daily-boot="ready"] .daily-card .pause-title,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-card .pause-title {
+.app.daily-landing .daily-card .pause-title {
   order: 2;
   font-size: 2.55rem;
   margin: 0;
 }
 
 html[data-daily-boot="ready"] .daily-blurb,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-blurb {
+.app.daily-landing .daily-blurb {
   display: block;
   order: 3;
   margin: 12px 0 26px;
@@ -846,18 +830,18 @@ html[data-daily-boot="ready"] .daily-blurb,
 }
 
 html[data-daily-boot="ready"] .pause-actions,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .pause-actions {
+.app.daily-landing .pause-actions {
   order: 4;
   margin: 0;
 }
 
 html[data-daily-boot="ready"] .pause-actions .btn,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .pause-actions .btn {
+.app.daily-landing .pause-actions .btn {
   min-width: 118px;
 }
 
 html[data-daily-boot="ready"] .daily-card .pause-sub,
-.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-card .pause-sub {
+.app.daily-landing .daily-card .pause-sub {
   order: 5;
   margin: 22px 0 0;
   font-family: var(--sans);
@@ -868,7 +852,7 @@ html[data-daily-boot="ready"] .daily-card .pause-sub,
 
 @media (orientation: landscape) and (max-height: 560px) {
   html[data-daily-boot="ready"] .app,
-  .app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) {
+  .app.daily-landing {
     display: flex;
     flex-direction: column;
     grid-template-areas: none;
@@ -876,7 +860,7 @@ html[data-daily-boot="ready"] .daily-card .pause-sub,
   }
 
   html[data-daily-boot="ready"] .play,
-  .app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .play {
+  .app.daily-landing .play {
     display: flex;
   }
 }
@@ -884,6 +868,7 @@ html[data-daily-boot="ready"] .daily-card .pause-sub,
 /* ---------- board ---------- */
 
 .board-area {
+  position: relative;
   flex: 1000 1 0;
   min-height: 120px;
   max-height: min(calc(100vw - 2 * var(--pad)), var(--board-max));

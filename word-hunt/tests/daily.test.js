@@ -13,7 +13,6 @@ import {
   clampPuzzleDate,
   formatPuzzleDate,
   formatPuzzleDateShort,
-  formatPuzzleDateCompact,
   dailyFinishTitle,
   shouldOpenDailyOnLoad,
   scoringWordCount,
@@ -94,7 +93,6 @@ test("future puzzle dates clamp to today so tomorrow's board stays hidden", () =
 test("formatPuzzleDate is calendar-date and British-style", () => {
   assert.equal(formatPuzzleDate("2026-12-02"), "Wednesday 2 December 2026");
   assert.equal(formatPuzzleDateShort("2026-12-02"), "2 Dec 26");
-  assert.equal(formatPuzzleDateCompact("2026-12-02"), "2 Dec 2026");
 });
 
 test("daily finish title depends on score", () => {
@@ -152,6 +150,7 @@ test("first load of the day opens Daily unless it's done, skipped, or later", ()
 
 test("welcome-back copy names words found and time left", () => {
   assert.equal(scoringWordCount([{ kind: "word" }, { kind: "name" }, { kind: "word" }]), 2);
+  assert.equal(scoringWordCount(new Map([["able", { kind: "word" }], ["bob", { kind: "name" }]])), 1);
   assert.equal(scoringWordCount(null), 0);
   assert.equal(
     dailyResumeBlurb({ words: 0, remaining: 42000 }),
