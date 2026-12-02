@@ -146,6 +146,7 @@
           <p class="pause-title" id="daily-title">Word Hunt</p>
           <p class="daily-blurb" id="daily-blurb">Find words on today’s 4×4 board. You have one minute.</p>
           <p class="pause-sub" id="daily-sub">2 December 2026</p>
+          <button type="button" class="daily-new" id="btn-daily-new" hidden>New here?</button>
           <p class="daily-stats" id="daily-stats" hidden></p>
           <p class="daily-longest" id="daily-longest" hidden></p>
           <p class="daily-word" id="daily-word" hidden></p>
@@ -213,6 +214,20 @@
               }
               var go = document.getElementById("btn-daily-go");
               if (go) go.textContent = "Resume";
+            } else {
+              var seen = false;
+              try {
+                seen = !!(
+                  localStorage.getItem("word-hunt:settings") ||
+                  localStorage.getItem("word-hunt:daily") ||
+                  localStorage.getItem("word-hunt:daily-run") ||
+                  localStorage.getItem("word-hunt:daily-skip")
+                );
+              } catch (e) {}
+              if (!seen) {
+                var neu = document.getElementById("btn-daily-new");
+                if (neu) neu.hidden = false;
+              }
             }
           })();
         </script>
@@ -262,6 +277,16 @@
       <span aria-hidden="true">&middot;</span> CC BY-SA
     </p>
   </div>
+
+  <dialog id="daily-help" aria-labelledby="daily-help-title">
+    <form method="dialog" class="dialog-close"><button class="icon-btn" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button></form>
+    <h2 id="daily-help-title">How Daily works</h2>
+    <p>Everyone gets the same 4&times;4 puzzle today. You have one minute.</p>
+    <p>Join letters — sides and diagonals — to make words of 4 or more letters. Your first score of the day is the one that sticks.</p>
+    <p>Share it to challenge friends. Not now starts a free-play board you can reroll.</p>
+  </dialog>
 
   <dialog id="help" aria-labelledby="help-title">
     <form method="dialog" class="dialog-close"><button class="icon-btn" aria-label="Close">

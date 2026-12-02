@@ -20,6 +20,7 @@ export const DAILY_BRITISH = true;
 export const DAILY_STORE_KEY = "word-hunt:daily";
 export const DAILY_RUN_KEY = "word-hunt:daily-run";
 export const DAILY_SKIP_KEY = "word-hunt:daily-skip";
+export const SETTINGS_STORE_KEY = "word-hunt:settings";
 export const DAILY_PARAM = "d";
 // v2: boards must also pass the usual "enough words" filter, so the seed
 // string changed and old v1 dates would not match.
@@ -201,6 +202,19 @@ function storageOf(store) {
     return globalThis.localStorage;
   } catch {
     return null;
+  }
+}
+
+/** True if this browser already has Word Hunt data (settings, a score, a skip, or a run). */
+export function hasLocalHistory(store) {
+  const s = storageOf(store);
+  if (!s) return false;
+  try {
+    return [DAILY_STORE_KEY, DAILY_RUN_KEY, DAILY_SKIP_KEY, SETTINGS_STORE_KEY].some(
+      (key) => s.getItem(key),
+    );
+  } catch {
+    return false;
   }
 }
 

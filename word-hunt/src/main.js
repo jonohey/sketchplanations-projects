@@ -44,6 +44,8 @@ import {
   shouldOpenDailyOnLoad,
   scoringWordCount,
   dailyResumeBlurb,
+  hasLocalHistory,
+  SETTINGS_STORE_KEY,
   resultFromGame,
   runFromGame,
 } from "./daily.js";
@@ -108,6 +110,8 @@ const els = {
   dailySkip: $("btn-daily-skip"),
   dailyShare: $("btn-daily-share"),
   dailyPeekBtn: $("btn-daily-peek"),
+  dailyNew: $("btn-daily-new"),
+  dailyHelp: $("daily-help"),
   dailyResults: $("btn-daily-results"),
   todayBtn: $("btn-today"),
   todayNum: $("today-num"),
@@ -119,7 +123,7 @@ const els = {
 
 // ---------------------------------------------------------------- settings
 
-const STORE_KEY = "word-hunt:settings";
+const STORE_KEY = SETTINGS_STORE_KEY;
 const THEMES = ["classic", "night", "sea", "forest", "berry", "contrast"];
 const settings = {
   size: 4,
@@ -143,6 +147,9 @@ settings.music = settings.music === true;
 settings.allowThree = settings.allowThree === true;
 settings.british = settings.british !== false;
 settings.mode = settings.mode === "daily" ? "daily" : "practice";
+
+// Snapshot before this visit writes settings, so a first-timer still sees New here?
+const returningVisitor = hasLocalHistory();
 
 const minWordSetting = () => (settings.allowThree ? 3 : DEFAULT_MIN_WORD);
 
@@ -866,7 +873,11 @@ els.board.addEventListener("keydown", (e) => {
 
 function dialogOpen() {
   return (
-    els.help.open || els.settings.open || els.share.open || els.confirmNew.open
+    els.help.open ||
+    els.settings.open ||
+    els.share.open ||
+    els.confirmNew.open ||
+    Boolean(els.dailyHelp?.open)
   );
 }
 
@@ -1176,6 +1187,7 @@ function renderDailyOverlay() {
   if (!daily || phase === "playing") {
     els.dailyCard.hidden = true;
     els.dailyResults.hidden = true;
+    if (els.dailyNew) els.dailyNew.hidden = true;
     els.play.classList.remove("daily-wait", "daily-done");
     els.app.classList.remove("daily-peek");
     if (!timer.userPaused) {
@@ -1229,6 +1241,7 @@ function renderDailyOverlay() {
       pendingDailyStart && !boardReady ? "Loading…" : resuming ? "Resume" : "Play";
     els.dailyShare.hidden = true;
     els.dailyPeekBtn.hidden = true;
+    if (els.dailyNew) els.dailyNew.hidden = resuming || returningVisitor;
   } else if (phase === "admire") {
     els.dailyTitle.textContent = "This day’s puzzle";
     els.dailySub.hidden = false;
@@ -1240,6 +1253,7 @@ function renderDailyOverlay() {
     els.dailyGo.hidden = true;
     els.dailyShare.hidden = true;
     els.dailyPeekBtn.hidden = false;
+    if (els.dailyNew) els.dailyNew.hidden = true;
   } else {
     const word = longestScoringWord(game.found);
     const longest = word.length;
@@ -1262,6 +1276,7 @@ function renderDailyOverlay() {
     els.dailyGo.hidden = true;
     els.dailyShare.hidden = false;
     els.dailyPeekBtn.hidden = false;
+    if (els.dailyNew) els.dailyNew.hidden = true;
   }
 }
 
@@ -1427,7 +1442,7 @@ function openDialog(d) {
   d.showModal();
 }
 
-for (const d of [els.help, els.settings, els.share, els.confirmNew]) {
+for (const d of [els.help, els.settings, els.share, els.confirmNew, els.dailyHelp].filter(Boolean)) {
   d.addEventListener("close", () => {
     if (!dialogOpen() && !document.hidden) resumeTimer();
   });
@@ -1443,6 +1458,7 @@ for (const d of [els.help, els.settings, els.share, els.confirmNew]) {
 
 $("btn-help").addEventListener("click", () => openDialog(els.help));
 $("btn-settings").addEventListener("click", () => openDialog(els.settings));
+els.dailyNew?.addEventListener("click", () => openDialog(els.dailyHelp));
 
 // ------------------------------------------------------- word path hints
 // Hover over a word in the lists (or tab to it) to see where it is on the

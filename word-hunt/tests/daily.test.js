@@ -30,6 +30,7 @@ import {
   clearDailyRun,
   loadDailySkip,
   skipDaily,
+  hasLocalHistory,
   resultFromGame,
   runFromGame,
   publishDailyResult,
@@ -146,6 +147,14 @@ test("first load of the day opens Daily unless it's done, skipped, or later", ()
     false,
     "a leftover run does not reopen Daily after a recorded score",
   );
+});
+
+test("hasLocalHistory is true once this browser has played or skipped", () => {
+  assert.equal(hasLocalHistory(memoryStore()), false);
+  assert.equal(hasLocalHistory(memoryStore({ "word-hunt:settings": "{}" })), true);
+  assert.equal(hasLocalHistory(memoryStore({ "word-hunt:daily-skip": "2026-12-02" })), true);
+  assert.equal(hasLocalHistory(memoryStore({ "word-hunt:daily": '{"2026-12-02":{}}' })), true);
+  assert.equal(hasLocalHistory(memoryStore({ "word-hunt:daily-run": '{"date":"2026-12-02"}' })), true);
 });
 
 test("welcome-back copy names words found and time left", () => {
