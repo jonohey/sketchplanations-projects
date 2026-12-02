@@ -44,7 +44,6 @@ import {
   shouldOpenDailyOnLoad,
   scoringWordCount,
   dailyResumeBlurb,
-  hasLocalHistory,
   SETTINGS_STORE_KEY,
   resultFromGame,
   runFromGame,
@@ -147,9 +146,6 @@ settings.music = settings.music === true;
 settings.allowThree = settings.allowThree === true;
 settings.british = settings.british !== false;
 settings.mode = settings.mode === "daily" ? "daily" : "practice";
-
-// Snapshot before this visit writes settings, so a first-timer still sees New here?
-const returningVisitor = hasLocalHistory();
 
 const minWordSetting = () => (settings.allowThree ? 3 : DEFAULT_MIN_WORD);
 
@@ -1241,7 +1237,7 @@ function renderDailyOverlay() {
       pendingDailyStart && !boardReady ? "Loading…" : resuming ? "Resume" : "Play";
     els.dailyShare.hidden = true;
     els.dailyPeekBtn.hidden = true;
-    if (els.dailyNew) els.dailyNew.hidden = resuming || returningVisitor;
+    if (els.dailyNew) els.dailyNew.hidden = false;
   } else if (phase === "admire") {
     els.dailyTitle.textContent = "This day’s puzzle";
     els.dailySub.hidden = false;

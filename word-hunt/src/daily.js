@@ -205,19 +205,6 @@ function storageOf(store) {
   }
 }
 
-/** True if this browser already has Word Hunt data (settings, a score, a skip, or a run). */
-export function hasLocalHistory(store) {
-  const s = storageOf(store);
-  if (!s) return false;
-  try {
-    return [DAILY_STORE_KEY, DAILY_RUN_KEY, DAILY_SKIP_KEY, SETTINGS_STORE_KEY].some(
-      (key) => s.getItem(key),
-    );
-  } catch {
-    return false;
-  }
-}
-
 function readJson(store, key) {
   const s = storageOf(store);
   if (!s) return null;
