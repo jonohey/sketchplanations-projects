@@ -30,6 +30,7 @@ import {
   formatPuzzleDateCompact,
   rollDailyBoard,
   longestWordLength,
+  longestScoringWord,
   dailyShareText,
   dailyFinishTitle,
   readDailyParam,
@@ -99,12 +100,13 @@ const els = {
   dailyTitle: $("daily-title"),
   dailySub: $("daily-sub"),
   dailyStats: $("daily-stats"),
+  dailyWord: $("daily-word"),
   dailyGo: $("btn-daily-go"),
   dailySkip: $("btn-daily-skip"),
   dailyShare: $("btn-daily-share"),
   dailyPeekBtn: $("btn-daily-peek"),
   dailyResults: $("btn-daily-results"),
-  dailyNote: $("daily-note"),
+  todayBtn: $("btn-today"),
   confirmNewTitle: $("confirm-new-title"),
   confirmNewDesc: $("confirm-new-desc"),
   confirmNewKeep: $("btn-confirm-keep"),
@@ -380,11 +382,12 @@ function newGame(shared = null, opts = {}) {
   }
 
   if (dailyPhase === "done") {
-    const longest = snapshot?.longest ?? longestWordLength(game.found);
+    const word = longestScoringWord(game.found);
+    const longest = word.length || snapshot?.longest || 0;
     const pts = snapshot?.score ?? game.score;
-    showMessage(`You already played. ${plural(pts, "point")}.`, "muted");
+    showMessage("", "");
     announce(
-      `You already played this puzzle. ${plural(pts, "point")}, longest word ${longest} letters.`,
+      `Today's result. ${plural(pts, "point")}${longest ? `, longest word ${word || longest}` : ""}.`,
     );
     els.dailyShare.focus({ preventScroll: true });
   } else if (dailyPhase === "admire") {
@@ -394,7 +397,7 @@ function newGame(shared = null, opts = {}) {
     showMessage(run.paused ? "Paused" : "", run.paused ? "muted" : "");
   } else if (dailyPhase === "ready") {
     showMessage("", "");
-    announce(`Daily for ${formatPuzzleDateCompact(daily.date)}. Start the one-minute timer, or Not now for practice.`);
+    announce(`Daily, ${formatPuzzleDateCompact(daily.date)}. Start the one-minute timer, or Not now for practice.`);
     els.dailyGo.focus({ preventScroll: true });
   }
 }
@@ -932,8 +935,9 @@ function startTimer(remainingMs = null) {
   setUserPaused(false);
   const waiting = game.mode === "daily" && game.dailyPhase === "ready";
   const admire = game.mode === "daily" && game.dailyPhase === "admire";
+  const dailyOver = game.mode === "daily" && (game.over || game.dailyPhase === "done");
   els.clock.disabled = game.over || waiting || admire;
-  els.clock.hidden = !timer.total || admire || waiting;
+  els.clock.hidden = !timer.total || admire || waiting || dailyOver;
   els.clock.classList.remove("low", "paused");
   if (!timer.total) return;
   updateClock();
@@ -1063,9 +1067,10 @@ function endGame(reason) {
   const scoring = [...game.found.values()].filter((f) => f.kind === "word").length;
   const summary = `${plural(game.score, "point")} from ${plural(scoring, "word")}`;
   const lead = reason === "time" ? "Time's up!" : "Revealed.";
-  showMessage(`${lead} ${summary}`, "muted");
   announce(`${lead} ${summary}.`);
   if (game.mode === "daily") {
+    showMessage("", "");
+    els.clock.hidden = true;
     game.dailyPhase = "done";
     saveDailyResult(game.dailyDate, resultFromGame(game));
     clearDailyRun(game.dailyDate);
@@ -1073,6 +1078,8 @@ function endGame(reason) {
     renderMode();
     renderDailyOverlay();
     els.dailyShare.focus({ preventScroll: true });
+  } else {
+    showMessage(`${lead} ${summary}`, "muted");
   }
   renderTally();
   if (settings.showCount) renderMissed();
@@ -1108,15 +1115,17 @@ function renderMode() {
   els.app.dataset.mode = daily ? "daily" : "practice";
   if (daily && game.dailyPhase) els.app.dataset.dailyPhase = game.dailyPhase;
   else delete els.app.dataset.dailyPhase;
-  els.controls.elements.mode.value = daily ? "daily" : "practice";
-  els.dailyNote.hidden = !daily;
-  if (daily && game.dailyDate) {
-    const today = puzzleDateLocal();
-    els.dailyNote.textContent =
-      game.dailyDate === today
-        ? "Today’s puzzle · 4×4 · 1 minute"
-        : `${formatPuzzleDate(game.dailyDate)} · 4×4 · 1 minute`;
-  }
+  els.app.classList.toggle("daily-peek", daily && dailyPeek);
+  renderTodayButton();
+}
+
+function renderTodayButton() {
+  const done = Boolean(getDailyResult(puzzleDateLocal()));
+  els.todayBtn.textContent = done ? "Today’s result" : "Today’s puzzle";
+  els.todayBtn.setAttribute(
+    "aria-label",
+    done ? "View today’s puzzle result" : "Play today’s puzzle",
+  );
 }
 
 function renderDailyOverlay() {
@@ -1125,7 +1134,8 @@ function renderDailyOverlay() {
   if (!daily || phase === "playing") {
     els.dailyCard.hidden = true;
     els.dailyResults.hidden = true;
-    els.play.classList.remove("daily-wait");
+    els.play.classList.remove("daily-wait", "daily-done");
+    els.app.classList.remove("daily-peek");
     if (!timer.userPaused) {
       els.play.classList.remove("paused", "peek");
       els.board.inert = false;
@@ -1135,20 +1145,29 @@ function renderDailyOverlay() {
   }
 
   const showCard = !dailyPeek;
+  const finish = phase === "done";
   els.dailyCard.hidden = !showCard;
   els.dailyResults.hidden = !((phase === "done" || phase === "admire") && dailyPeek);
   els.dailyResults.textContent = phase === "admire" ? "Hide board" : "Results";
-  els.play.classList.toggle("paused", showCard || dailyPeek);
+  els.play.classList.toggle("paused", showCard && !finish);
   els.play.classList.toggle("peek", dailyPeek);
-  els.play.classList.toggle("daily-wait", (phase === "ready" || (phase === "admire" && showCard)) && !dailyPeek);
-  els.board.inert = showCard;
-  els.found.inert = showCard;
+  els.play.classList.toggle("daily-done", finish && showCard);
+  els.play.classList.toggle(
+    "daily-wait",
+    (phase === "ready" || (phase === "admire" && showCard)) && !dailyPeek,
+  );
+  els.board.inert = showCard && !finish;
+  els.found.inert = showCard && !finish;
+  els.app.classList.toggle("daily-peek", dailyPeek);
 
   const boardReady = game.tiles.length === DAILY_SIZE * DAILY_SIZE;
   if (phase === "ready") {
-    els.dailyTitle.textContent = `Daily for ${formatPuzzleDateCompact(game.dailyDate)}`;
-    els.dailySub.hidden = true;
+    els.dailyTitle.textContent = "Daily";
+    els.dailySub.hidden = false;
+    els.dailySub.classList.add("daily-date");
+    els.dailySub.textContent = formatPuzzleDateCompact(game.dailyDate);
     els.dailyStats.hidden = true;
+    els.dailyWord.hidden = true;
     els.dailySkip.hidden = false;
     els.dailyGo.hidden = false;
     els.dailyGo.disabled = !boardReady;
@@ -1158,22 +1177,30 @@ function renderDailyOverlay() {
   } else if (phase === "admire") {
     els.dailyTitle.textContent = "This day’s puzzle";
     els.dailySub.hidden = false;
+    els.dailySub.classList.remove("daily-date");
     els.dailySub.textContent = `${formatPuzzleDate(game.dailyDate)} · look, but scores aren’t recorded`;
     els.dailyStats.hidden = true;
+    els.dailyWord.hidden = true;
     els.dailySkip.hidden = true;
     els.dailyGo.hidden = true;
     els.dailyShare.hidden = true;
     els.dailyPeekBtn.hidden = false;
   } else {
-    const longest = longestWordLength(game.found);
+    const word = longestScoringWord(game.found);
+    const longest = word.length;
+    const shown = game.found.get(word)?.display || word;
     els.dailyTitle.textContent = dailyFinishTitle(game.score);
-    els.dailySub.hidden = false;
-    els.dailySub.textContent = formatPuzzleDate(game.dailyDate);
-    els.dailyStats.hidden = false;
-    els.dailyStats.textContent =
-      longest === 0
-        ? plural(game.score, "point")
-        : `${plural(game.score, "point")}, longest word ${longest} ${longest === 1 ? "letter" : "letters"}`;
+    els.dailySub.hidden = true;
+    els.dailySub.classList.remove("daily-date");
+    if (longest) {
+      els.dailyStats.hidden = false;
+      els.dailyStats.textContent = `Longest word: ${longest} ${longest === 1 ? "letter" : "letters"}`;
+      els.dailyWord.hidden = false;
+      els.dailyWord.textContent = shown.toUpperCase();
+    } else {
+      els.dailyStats.hidden = true;
+      els.dailyWord.hidden = true;
+    }
     els.dailySkip.hidden = true;
     els.dailyGo.hidden = true;
     els.dailyShare.hidden = false;
@@ -1201,10 +1228,10 @@ function syncControls() {
   els.themes.elements.theme.value = settings.theme;
   els.controls.elements.size.value = String(settings.size);
   els.controls.elements.timer.value = String(settings.timer);
-  els.controls.elements.mode.value = currentMode();
   els.optCount.checked = settings.showCount;
   els.optThree.checked = settings.allowThree;
   els.optBritish.checked = settings.british;
+  renderTodayButton();
 }
 
 /**
@@ -1217,10 +1244,10 @@ function confirmNewBoard({ toDaily = false } = {}) {
   if (game.mode === "daily" && game.dailyPhase === "ready") return Promise.resolve(true);
   if (game.found.size === 0) return Promise.resolve(true);
   if (toDaily) {
-    els.confirmNewTitle.textContent = "Switch to Daily?";
+    els.confirmNewTitle.textContent = "Play today’s puzzle?";
     els.confirmNewDesc.textContent = "This practice game will end.";
     els.confirmNewKeep.textContent = "Keep playing";
-    els.confirmNewGo.textContent = "Switch";
+    els.confirmNewGo.textContent = "Play";
   } else {
     els.confirmNewTitle.textContent = "Start a new board?";
     els.confirmNewDesc.textContent = "This game will end and you'll get fresh letters.";
@@ -1237,19 +1264,6 @@ function confirmNewBoard({ toDaily = false } = {}) {
 
 els.controls.addEventListener("change", async (e) => {
   const { name, value } = e.target;
-  if (name === "mode") {
-    if (value === currentMode()) return;
-    persistDailyRun();
-    if (!(await confirmNewBoard({ toDaily: value === "daily" }))) {
-      syncControls();
-      return;
-    }
-    settings.mode = value === "daily" ? "daily" : "practice";
-    saveSettings();
-    if (settings.mode === "daily") enterDaily();
-    else newGame();
-    return;
-  }
   if (name !== "size" && name !== "timer") return;
   if (game.mode === "daily") {
     syncControls();
@@ -1266,9 +1280,23 @@ els.controls.addEventListener("change", async (e) => {
 });
 els.controls.addEventListener("submit", (e) => e.preventDefault());
 
+els.todayBtn.addEventListener("click", async () => {
+  if (currentMode() === "daily") return;
+  persistDailyRun();
+  if (!(await confirmNewBoard({ toDaily: true }))) return;
+  settings.mode = "daily";
+  saveSettings();
+  enterDaily();
+});
+
 els.reroll.addEventListener("click", async () => {
-  if (game.mode === "daily") return;
-  if (await confirmNewBoard()) newGame();
+  if (game.mode === "daily" && !(dailyPeek && (game.dailyPhase === "done" || game.dailyPhase === "admire"))) {
+    return;
+  }
+  if (!(await confirmNewBoard())) return;
+  settings.mode = "practice";
+  saveSettings();
+  newGame();
 });
 els.reveal.addEventListener("click", () => endGame("reveal"));
 
@@ -1861,12 +1889,14 @@ els.dailySkip.addEventListener("click", leaveDailyForPractice);
 els.dailyShare.addEventListener("click", () => copyDailyShare());
 els.dailyPeekBtn.addEventListener("click", () => {
   dailyPeek = true;
+  renderMode();
   renderDailyOverlay();
   announce("Showing the board.");
   els.dailyResults.focus({ preventScroll: true });
 });
 els.dailyResults.addEventListener("click", () => {
   dailyPeek = false;
+  renderMode();
   renderDailyOverlay();
   els.dailyShare.focus({ preventScroll: true });
 });

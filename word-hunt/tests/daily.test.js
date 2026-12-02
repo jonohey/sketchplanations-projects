@@ -18,6 +18,7 @@ import {
   shouldOpenDailyOnLoad,
   rollDailyBoard,
   longestWordLength,
+  longestScoringWord,
   dailyShareText,
   readDailyParam,
   getDailyResult,
@@ -215,7 +216,9 @@ test("longest scoring word ignores names and slang", () => {
     ["jonathan", { kind: "name" }],
   ]);
   assert.equal(longestWordLength(found), 5);
+  assert.equal(longestScoringWord(found), "quite");
   assert.equal(longestWordLength(new Map()), 0);
+  assert.equal(longestScoringWord(new Map()), "");
 });
 
 test("the first daily result for a date sticks", () => {

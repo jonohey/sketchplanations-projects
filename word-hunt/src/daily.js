@@ -149,14 +149,19 @@ export function rollDailyBoard(dateStr, dict, rand = dailyRng(dateStr)) {
   };
 }
 
-/** Longest scoring word (letter count; Qu is two letters). */
-export function longestWordLength(found) {
-  let best = 0;
+/** The longest scoring word, or "" if none. Ties keep the first one found. */
+export function longestScoringWord(found) {
+  let best = "";
   const entries = found instanceof Map ? found.entries() : found;
   for (const [word, entry] of entries) {
-    if (entry?.kind === "word") best = Math.max(best, word.length);
+    if (entry?.kind === "word" && word.length > best.length) best = word;
   }
   return best;
+}
+
+/** Longest scoring word (letter count; Qu is two letters). */
+export function longestWordLength(found) {
+  return longestScoringWord(found).length;
 }
 
 /**
