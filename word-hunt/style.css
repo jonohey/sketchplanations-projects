@@ -1470,6 +1470,62 @@ dialog p {
   margin: 0 0 8px;
 }
 
+.demo-boards {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin: 10px 0 14px;
+}
+
+.demo {
+  margin: 0;
+  text-align: center;
+}
+
+.demo-board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: 124px;
+  padding: 7px;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--tray);
+  box-shadow: 2px 3px 0 var(--shadow);
+  pointer-events: none;
+}
+
+.demo-board span {
+  aspect-ratio: 1;
+  margin: 7%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 18%;
+  background: var(--tile);
+  color: var(--tile-ink);
+  box-shadow: 1px 1px 0 var(--shadow);
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 0.82rem;
+  line-height: 1;
+  padding-top: 0.12em;
+}
+
+.demo-board .on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.demo figcaption {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.demo figcaption strong {
+  color: var(--ink);
+}
+
 .dialog-close {
   position: absolute;
   top: 10px;
