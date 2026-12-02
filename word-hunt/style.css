@@ -393,6 +393,7 @@ svg .dot {
   font-size: 1rem;
   line-height: 1;
   padding: 0 0 9px;
+  color: var(--on-accent);
   pointer-events: none;
 }
 
@@ -418,10 +419,7 @@ svg .dot {
 
 .app[data-mode="daily"] #btn-share,
 .app[data-mode="daily"] #btn-settings,
-.app[data-mode="daily"] #btn-today,
-html[data-daily-boot="ready"] #btn-share,
-html[data-daily-boot="ready"] #btn-settings,
-html[data-daily-boot="ready"] #btn-today {
+.app[data-mode="daily"] #btn-today {
   display: none;
 }
 

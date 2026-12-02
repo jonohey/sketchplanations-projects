@@ -1,0 +1,8 @@
+---
+description: Repo workflow — pre-commit review, PRs, project config
+alwaysApply: true
+---
+
+# GitHub workflow
+
+All workflow instructions live in [`AGENTS.md`](../../AGENTS.md), the single source of truth shared by every agent. Read it before starting, committing or opening a PR; do not work from memory, and add any new workflow guidance there rather than here.
