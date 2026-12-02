@@ -349,6 +349,13 @@ function newGame(shared = null, opts = {}) {
   });
   pending.length = 0;
 
+  // Hide the tray before tiles land, so Daily never flashes a board then covers it.
+  if (dailyPhase === "ready" || dailyPhase === "admire") {
+    els.app.dataset.mode = "daily";
+    els.app.dataset.dailyPhase = dailyPhase;
+    els.play.classList.add("daily-wait", "paused");
+  }
+
   if (tiles.length) buildBoard();
   else {
     els.board.style.setProperty("--n", size);
@@ -369,6 +376,8 @@ function newGame(shared = null, opts = {}) {
   startTimer(resumeMs);
   if (dailyPhase === "playing" && run.paused) pauseByPlayer();
   renderDailyOverlay();
+  document.documentElement.classList.add("app-ready");
+  document.documentElement.removeAttribute("data-daily-boot");
 
   els.board.classList.remove("rolling");
   void els.board.offsetWidth; // restart the toss animation
@@ -1899,8 +1908,12 @@ if (fromDaily.daily) {
   settings.mode = offerDaily ? "daily" : "practice";
   saveSettings();
   syncControls();
-  if (offerDaily) enterDaily();
-  else newGame();
+  if (offerDaily) {
+    els.play.classList.add("daily-wait", "paused");
+    els.app.dataset.mode = "daily";
+    els.app.dataset.dailyPhase = "ready";
+    enterDaily();
+  } else newGame();
 }
 loadDictionary();
 

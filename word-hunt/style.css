@@ -600,6 +600,20 @@ svg .dot {
   transition: filter 0.2s ease;
 }
 
+/* First paint: keep the tray hidden until JS has chosen Daily vs practice. */
+html:not(.app-ready) .board,
+html:not(.app-ready) .found {
+  opacity: 0;
+}
+
+html[data-daily-boot="ready"] .controls {
+  display: none;
+}
+
+html[data-daily-boot="ready"] #daily-card[hidden] {
+  display: block !important;
+}
+
 .play.paused:not(.peek) .board,
 .play.paused:not(.peek) .found {
   filter: blur(14px);
@@ -613,6 +627,7 @@ svg .dot {
 
 /* Daily ready / mid-round pause: hide the letters so they aren't leaked. */
 .play.daily-wait .board,
+.play.daily-wait .found,
 .app[data-mode="daily"] .play.paused:not(.peek):not(.daily-done) .board {
   filter: none;
   opacity: 0;
