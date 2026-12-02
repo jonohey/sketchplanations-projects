@@ -40,10 +40,6 @@
         try {
           results = JSON.parse(localStorage.getItem("word-hunt:daily") || "{}") || {};
         } catch (e) {}
-        var run = null;
-        try {
-          run = JSON.parse(localStorage.getItem("word-hunt:daily-run") || "null");
-        } catch (e) {}
         var skip = null;
         try {
           skip = localStorage.getItem("word-hunt:daily-skip");
@@ -53,7 +49,6 @@
           if (raw && raw !== "1" && raw !== "today" && raw < today) return;
         }
         if (results[today]) return;
-        if (run && run.date === today) return;
         if (!q.has("d") && skip === today) return;
         document.documentElement.dataset.dailyBoot = "ready";
       } catch (e) {}
@@ -114,7 +109,6 @@
           </div>
         </fieldset>
       </div>
-      <button type="button" class="today-btn" id="btn-just-play" hidden>Just play</button>
     </form>
 
     <main class="play">
@@ -179,9 +173,43 @@
             var play = document.querySelector(".play");
             if (play) play.classList.add("daily-wait", "paused");
             var app = document.getElementById("app");
+            var run = null;
+            try {
+              run = JSON.parse(localStorage.getItem("word-hunt:daily-run") || "null");
+            } catch (e) {}
+            var today =
+              now.getFullYear() +
+              "-" +
+              String(now.getMonth() + 1).padStart(2, "0") +
+              "-" +
+              String(now.getDate()).padStart(2, "0");
+            var welcome = run && run.date === today;
             if (app) {
               app.dataset.mode = "daily";
-              app.dataset.dailyPhase = "ready";
+              app.dataset.dailyPhase = welcome ? "resume" : "ready";
+            }
+            if (welcome) {
+              var title = document.getElementById("daily-title");
+              if (title) title.textContent = "Welcome back";
+              var blurb = document.getElementById("daily-blurb");
+              if (blurb) {
+                var words = 0;
+                if (Array.isArray(run.words)) {
+                  for (var i = 0; i < run.words.length; i++) {
+                    if (run.words[i] && run.words[i].kind === "word") words++;
+                  }
+                }
+                var secs = Math.max(0, Math.ceil((run.remaining || 0) / 1000));
+                var time = secs === 1 ? "1 second" : secs + " seconds";
+                blurb.textContent =
+                  words <= 0
+                    ? "No words yet. " + time + " left — keep it up!"
+                    : words === 1
+                      ? "You've found 1 word. " + time + " left — keep it up!"
+                      : "You've found " + words + " words. " + time + " left — keep it up!";
+              }
+              var go = document.getElementById("btn-daily-go");
+              if (go) go.textContent = "Resume";
             }
           })();
         </script>

@@ -117,15 +117,28 @@ export function dailyFinishTitle(score) {
 }
 
 /**
- * First visit of the day opens Daily if it isn't done. Later visits go to
- * practice unless a round is still in progress (refresh mid-timer) or they
- * arrived on a `?d=` link.
+ * First visit of the day, or closing the tab mid-round, opens Daily.
+ * Not now (even after starting) goes to practice until they tap the calendar.
  */
 export function shouldOpenDailyOnLoad({ today, result, run, skippedDate }) {
   if (result) return false;
-  if (run && run.date === today) return true;
   if (skippedDate === today) return false;
   return true;
+}
+
+/** Scoring words saved on a daily run (names/slang don't count). */
+export function scoringWordCount(words) {
+  if (!Array.isArray(words)) return 0;
+  return words.filter((w) => w && w.kind === "word").length;
+}
+
+/** Welcome-back line: words found and time still on the clock. */
+export function dailyResumeBlurb({ words = 0, remaining = 0 } = {}) {
+  const secs = Math.max(0, Math.ceil(Number(remaining) / 1000));
+  const time = secs === 1 ? "1 second" : `${secs} seconds`;
+  if (words <= 0) return `No words yet. ${time} left — keep it up!`;
+  if (words === 1) return `You've found 1 word. ${time} left — keep it up!`;
+  return `You've found ${words} words. ${time} left — keep it up!`;
 }
 
 /**
@@ -274,6 +287,16 @@ export function skipDaily(dateStr, store) {
   if (!s || !isValidPuzzleDate(dateStr)) return;
   try {
     s.setItem(DAILY_SKIP_KEY, dateStr);
+  } catch {
+    /* quota / private mode */
+  }
+}
+
+export function clearDailySkip(store) {
+  const s = storageOf(store);
+  if (!s) return;
+  try {
+    s.removeItem(DAILY_SKIP_KEY);
   } catch {
     /* quota / private mode */
   }

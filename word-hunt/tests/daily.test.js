@@ -16,6 +16,9 @@ import {
   formatPuzzleDateCompact,
   dailyFinishTitle,
   shouldOpenDailyOnLoad,
+  scoringWordCount,
+  dailyResumeBlurb,
+  clearDailySkip,
   rollDailyBoard,
   longestWordLength,
   longestScoringWord,
@@ -120,10 +123,20 @@ test("first load of the day opens Daily unless it's done, skipped, or later", ()
       today,
       result: null,
       run: { date: today, remaining: 40000 },
-      skippedDate: today,
+      skippedDate: null,
     }),
     true,
-    "mid-round refresh still resumes Daily",
+    "closing the tab mid-round still opens Daily",
+  );
+  assert.equal(
+    shouldOpenDailyOnLoad({
+      today,
+      result: null,
+      run: { date: today, remaining: 40000 },
+      skippedDate: today,
+    }),
+    false,
+    "Not now after starting goes to practice; calendar is the way back",
   );
   assert.equal(
     shouldOpenDailyOnLoad({
@@ -134,6 +147,23 @@ test("first load of the day opens Daily unless it's done, skipped, or later", ()
     }),
     false,
     "a leftover run does not reopen Daily after a recorded score",
+  );
+});
+
+test("welcome-back copy names words found and time left", () => {
+  assert.equal(scoringWordCount([{ kind: "word" }, { kind: "name" }, { kind: "word" }]), 2);
+  assert.equal(scoringWordCount(null), 0);
+  assert.equal(
+    dailyResumeBlurb({ words: 0, remaining: 42000 }),
+    "No words yet. 42 seconds left — keep it up!",
+  );
+  assert.equal(
+    dailyResumeBlurb({ words: 1, remaining: 1000 }),
+    "You've found 1 word. 1 second left — keep it up!",
+  );
+  assert.equal(
+    dailyResumeBlurb({ words: 3, remaining: 40500 }),
+    "You've found 3 words. 41 seconds left — keep it up!",
   );
 });
 
@@ -238,6 +268,8 @@ test("Not now remembers the skip for that date only", () => {
   assert.equal(loadDailySkip(store), "2026-12-02");
   skipDaily("not-a-date", store);
   assert.equal(loadDailySkip(store), "2026-12-02");
+  clearDailySkip(store);
+  assert.equal(loadDailySkip(store), null);
 });
 
 test("an in-progress daily run can be saved and cleared", () => {

@@ -397,26 +397,6 @@ svg .dot {
   pointer-events: none;
 }
 
-.today-btn {
-  flex: 0 0 auto;
-  height: 38px;
-  margin-left: auto;
-  padding: 0 12px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: var(--paper);
-  box-shadow: 2px 2px 0 var(--shadow);
-  font-weight: 700;
-  font-size: 0.8rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.today-btn:active {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--shadow);
-}
-
 .practice-opts {
   display: flex;
   gap: 10px;
@@ -446,19 +426,12 @@ html[data-daily-boot="ready"] #btn-today {
   display: none;
 }
 
-.app[data-mode="daily"].daily-peek #btn-reroll {
+.app[data-mode="daily"]:is([data-daily-phase="done"], [data-daily-phase="admire"]) #btn-reroll {
   display: inline-flex;
 }
 
-/* Daily start/playing: hide the whole control row. After a finish, Just play
-   stays so you can hop back without grid/timer chrome. */
-.app[data-daily-phase="ready"] .controls,
-.app[data-daily-phase="playing"] .controls {
-  display: none;
-}
-
-.app[data-daily-phase="done"] .practice-opts,
-.app[data-daily-phase="admire"] .practice-opts {
+/* Daily: hide Grid/Timer. After a finish, Reroll in the footer starts a free-play board. */
+.app[data-mode="daily"] .controls {
   display: none;
 }
 
@@ -776,7 +749,7 @@ html[data-daily-boot="ready"] .controls {
 
 /* First load: a landing page, not a modal on a hidden board. */
 html[data-daily-boot="ready"] .top,
-.app[data-daily-phase="ready"] .top {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .top {
   position: absolute;
   top: max(6px, env(safe-area-inset-top));
   left: max(var(--pad), env(safe-area-inset-left));
@@ -791,20 +764,20 @@ html[data-daily-boot="ready"] .top h1,
 html[data-daily-boot="ready"] .status,
 html[data-daily-boot="ready"] .found,
 html[data-daily-boot="ready"] .bar,
-.app[data-daily-phase="ready"] .top h1,
-.app[data-daily-phase="ready"] .status,
-.app[data-daily-phase="ready"] .found,
-.app[data-daily-phase="ready"] .bar {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .top h1,
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .status,
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .found,
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .bar {
   display: none;
 }
 
 html[data-daily-boot="ready"] .top-actions .icon-btn:not(#btn-help),
-.app[data-daily-phase="ready"] .top-actions .icon-btn:not(#btn-help) {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .top-actions .icon-btn:not(#btn-help) {
   display: none;
 }
 
 html[data-daily-boot="ready"] #daily-card[hidden],
-.app[data-daily-phase="ready"] .daily-card {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-card {
   position: fixed;
   inset: 0;
   z-index: 4;
@@ -823,7 +796,7 @@ html[data-daily-boot="ready"] #daily-card[hidden],
 }
 
 html[data-daily-boot="ready"] .daily-mark,
-.app[data-daily-phase="ready"] .daily-mark {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-mark {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
@@ -854,14 +827,14 @@ html[data-daily-boot="ready"] .daily-mark,
 }
 
 html[data-daily-boot="ready"] .daily-card .pause-title,
-.app[data-daily-phase="ready"] .daily-card .pause-title {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-card .pause-title {
   order: 2;
   font-size: 2.55rem;
   margin: 0;
 }
 
 html[data-daily-boot="ready"] .daily-blurb,
-.app[data-daily-phase="ready"] .daily-blurb {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-blurb {
   display: block;
   order: 3;
   margin: 12px 0 26px;
@@ -873,18 +846,18 @@ html[data-daily-boot="ready"] .daily-blurb,
 }
 
 html[data-daily-boot="ready"] .pause-actions,
-.app[data-daily-phase="ready"] .pause-actions {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .pause-actions {
   order: 4;
   margin: 0;
 }
 
 html[data-daily-boot="ready"] .pause-actions .btn,
-.app[data-daily-phase="ready"] .pause-actions .btn {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .pause-actions .btn {
   min-width: 118px;
 }
 
 html[data-daily-boot="ready"] .daily-card .pause-sub,
-.app[data-daily-phase="ready"] .daily-card .pause-sub {
+.app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .daily-card .pause-sub {
   order: 5;
   margin: 22px 0 0;
   font-family: var(--sans);
@@ -895,7 +868,7 @@ html[data-daily-boot="ready"] .daily-card .pause-sub,
 
 @media (orientation: landscape) and (max-height: 560px) {
   html[data-daily-boot="ready"] .app,
-  .app[data-daily-phase="ready"] {
+  .app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) {
     display: flex;
     flex-direction: column;
     grid-template-areas: none;
@@ -903,7 +876,7 @@ html[data-daily-boot="ready"] .daily-card .pause-sub,
   }
 
   html[data-daily-boot="ready"] .play,
-  .app[data-daily-phase="ready"] .play {
+  .app:is([data-daily-phase="ready"], [data-daily-phase="resume"]) .play {
     display: flex;
   }
 }
