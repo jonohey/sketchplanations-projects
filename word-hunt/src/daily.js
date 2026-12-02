@@ -112,7 +112,7 @@ export function dailyFinishTitle(score) {
 
 /**
  * First visit of the day, or closing the tab mid-round, opens Daily.
- * Not now (even after starting) goes to practice until they tap the calendar.
+ * Just play (even after starting) goes to practice until they tap the calendar.
  */
 export function shouldOpenDailyOnLoad({ today, result, skippedDate }) {
   if (result) return false;
@@ -265,7 +265,7 @@ export function clearDailyRun(dateStr, store) {
   writeJson(store, DAILY_RUN_KEY, null);
 }
 
-/** The date the player last tapped "Not now" on the Daily start card. */
+/** The date the player last tapped "Just play" on the Daily start card. */
 export function loadDailySkip(store) {
   const s = storageOf(store);
   if (!s) return null;
