@@ -238,6 +238,7 @@ async function loadDictionary() {
   } catch (err) {
     console.error(err);
     dictFailed = true;
+    setWaiting(false);
     pendingDailyStart = false;
     if (els.dailyGo) {
       els.dailyGo.textContent = game.dailyPhase === "resume" ? "Resume" : "Start";
@@ -253,6 +254,8 @@ async function loadDictionary() {
     if (game.tiles.length) buildBoard();
     renderDailyOverlay();
     if (pendingDailyStart) startDailyRound();
+  } else if (!game.tiles.length) {
+    dealWaitingBoard();
   } else {
     game.solution = solve(game.tiles, game.size, dict, game.minWord, game.british);
   }
@@ -263,16 +266,40 @@ async function loadDictionary() {
 // ------------------------------------------------------------- new games
 
 function newBoard(size, minLen, british) {
-  // With the dictionary loaded, toss again until the board has enough words.
+  // No letters until the word list is in: dealWaitingBoard() deals once it
+  // loads, so every board gets the "enough words" check.
+  if (!dict) return { tiles: [], solution: null };
+  // Toss again until the board has enough words.
   for (let attempt = 0; attempt < 40; attempt++) {
     const tiles = rollBoard(size);
     if (!hasGoodVowelMix(tiles)) continue;
-    if (!dict) return { tiles, solution: null };
     const solution = solve(tiles, size, dict, minLen, british);
     if (countCommon(solution, dict) >= minWordsOnBoard(size, minLen)) return { tiles, solution };
   }
   const tiles = rollBoard(size);
-  return { tiles, solution: dict ? solve(tiles, size, dict, minLen, british) : null };
+  return { tiles, solution: solve(tiles, size, dict, minLen, british) };
+}
+
+/** Deal the practice board that was waiting for the word list. */
+function dealWaitingBoard() {
+  setWaiting(false);
+  Object.assign(game, newBoard(game.size, game.minWord, game.british));
+  buildBoard();
+  tossTiles();
+  startTimer();
+}
+
+/** The empty board pulses gently while it waits for the word list. */
+function setWaiting(on) {
+  els.board.classList.toggle("waiting", on);
+  els.board.toggleAttribute("aria-busy", on);
+}
+
+/** Restart the toss animation as the tiles land. */
+function tossTiles() {
+  els.board.classList.remove("rolling");
+  void els.board.offsetWidth;
+  els.board.classList.add("rolling");
 }
 
 function restoreFound(saved) {
@@ -400,19 +427,23 @@ function newGame(shared = null, opts = {}) {
     restoreFound(snapshot);
   }
   showMessage("", "");
+  // A practice board waits for the word list before dealing.
+  const waitingForWords = !daily && !tiles.length;
+  setWaiting(waitingForWords && !dictFailed);
   renderMode();
   renderTally();
   const resumeMs =
     dailyPhase === "playing" || dailyPhase === "resume" ? run.remaining : null;
-  startTimer(resumeMs);
+  if (waitingForWords) {
+    stopTicking();
+    els.clock.hidden = true;
+  } else startTimer(resumeMs);
   if (dailyPhase === "playing" && run.paused) pauseByPlayer();
   renderDailyOverlay();
   document.documentElement.classList.add("app-ready");
   document.documentElement.removeAttribute("data-daily-boot");
 
-  els.board.classList.remove("rolling");
-  void els.board.offsetWidth; // restart the toss animation
-  els.board.classList.add("rolling");
+  tossTiles();
 
   if (finishedFromRun) {
     saveDailyResult(game.dailyDate, resultFromGame(game));
@@ -563,7 +594,7 @@ function renderTally() {
     t.textContent = game.beaten ? `Beat ${game.target}!` : `${game.target} to beat`;
     els.count.append(" · ", t);
   }
-  els.reveal.hidden = game.mode === "daily" || !settings.showCount || game.over;
+  els.reveal.hidden = game.mode === "daily" || !settings.showCount || game.over || !game.tiles.length;
 }
 
 /** A word chip: a button that opens the word's definition. */
@@ -1838,6 +1869,7 @@ $("btn-share").addEventListener("click", async () => {
     await copyDailyShare();
     return;
   }
+  if (!game.tiles.length) return; // still waiting for the word list
   const link = shareLink();
   let copied = false;
   try {
