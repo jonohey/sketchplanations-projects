@@ -39,6 +39,10 @@ Trace words across a fresh toss of letter dice. Drag through touching tiles
   Share links carry this rule (`m=3` or `m=4`) along with the board
 - Optional (Settings): show how many words are on the board and reveal the
   ones you missed
+- Common and obscure words: every dictionary word scores, but obscure ones
+  (rare, old or technical: qoph, gomeril) aren't counted in "words on the
+  board", and Reveal tucks them under a closed "31 more obscure words". The
+  "enough words" check for new and daily boards counts only common words
 
 Scoring: 3 letters (when allowed) and 4 letters 1, 5 letters 2, 6 letters 3, 7 letters 5, 8+ letters 11.
 **Qu** is one tile and counts as two letters.
@@ -57,15 +61,18 @@ static server, e.g. `python3 -m http.server` from the repo root.
 | `src/music.js` | Background music: track list, fades, pause handling |
 | `music/` | Music files (AAC, ~96 kbps). Convert with `afconvert -f m4af -d aac -b 96000 in.wav out.m4a` |
 | `src/define.js` | Fetches and caches definitions from Wiktionary's REST API |
-| `words/words.txt` | Scoring words, front-coded (see `tools/build-words.mjs`) |
+| `words/words.txt`, `words/obscure.txt` | Common and obscure scoring words, front-coded (built by `tools/build-words.mjs`) |
 | `words/extra.txt` | Zero-point names (capitalised) and slang (lowercase) |
-| `tools/` | Word list build script plus hand-written place and slang lists |
+| `words/custom-*.txt` | Hand edits, read when the game loads (see below) |
+| `tools/` | Word list build scripts plus hand-written place and slang lists |
 | `tests/` | `npm test` (Node 20+) |
 
 ## Word lists
 
 - Scoring words: [ENABLE](https://github.com/dolph/dictionary/blob/master/enable1.txt)
-  (public domain), 3+ letters.
+  (public domain), 3+ letters, plus `tools/gb-extra.txt`. A word is common
+  if it's in [SCOWL / ESDB](https://github.com/en-wl/wordlist) at size 50 or
+  below (its medium dictionary); the rest go in `words/obscure.txt`.
 - Names: Webster's Second International and `propernames` from `/usr/share/dict`
   (public domain), plus `tools/places.txt`, plus the 3,000 most common baby
   names in England and Wales 1996–2025 (`tools/first-names.txt`, made with
@@ -79,16 +86,32 @@ static server, e.g. `python3 -m http.server` from the repo root.
   `python3 tools/build-spelling.py <scowl.db> <enable1.txt>`.
   `words/us-only.txt` lists American spellings blocked in British mode (only
   where a common British alternative exists; `tools/british-allow.txt` lists
-  exceptions). `words/gb-extra.txt` adds British spellings missing from
+  exceptions). `tools/gb-extra.txt` adds British spellings missing from
   ENABLE (favourite, pyjama), which count in both modes.
 - Definitions: [Wiktionary](https://en.wiktionary.org/) (CC BY-SA), fetched
   live when a word is tapped; nothing is bundled.
 
-To rebuild after editing the lists:
+### Editing words
+
+Edit these directly; the game reads them when it loads, so there's nothing
+to rebuild. One lowercase word per line; list plurals separately.
+
+- `words/custom-common.txt`: add a missing word (ramen) or promote an
+  obscure one. These score and count as common.
+- `words/custom-obscure.txt`: demote a word that feels too rare, or add a
+  rare word. These still score but aren't counted.
+- `words/custom-removed.txt`: words that never count, not even as names.
+
+### Rebuilding
+
+Only needed to change the source lists (`tools/*.txt`) or where "common"
+stops (`COMMON_SIZE` in `tools/build-words.mjs`). It needs Node 22.13+, ENABLE and a
+SCOWL database:
 
 ```sh
 curl -sSLO https://raw.githubusercontent.com/dolph/dictionary/master/enable1.txt
-node tools/build-words.mjs enable1.txt
+git clone --depth 1 https://github.com/en-wl/wordlist.git && make -C wordlist
+node tools/build-words.mjs enable1.txt wordlist/scowl.db
 ```
 
 The dice are an original set of 36, dealt from an English letter-frequency pool.

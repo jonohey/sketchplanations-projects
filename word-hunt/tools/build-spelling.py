@@ -5,15 +5,16 @@
 
 scowl.db comes from https://github.com/en-wl/wordlist (run `make` there).
 
-Writes, in words/:
-  us-only.txt   American spellings blocked in British English mode: words in
+Writes:
+  words/us-only.txt  American spellings blocked in British English mode: words in
                 the main list with no British (-ise) spelling tag, whose SCOWL
                 group has a common British alternative (size <= 70), e.g.
                 color, center, realize, traveled. tools/british-allow.txt
                 lists exceptions that are never blocked.
-  gb-extra.txt  Standard British spellings missing from the main list whose
-                group has an American spelling the main list accepts, e.g.
-                favourite (favorite). These count in both modes.
+  tools/gb-extra.txt Standard British spellings missing from the main list
+                whose group has an American spelling the main list accepts,
+                e.g. favourite (favorite). These count in both modes:
+                tools/build-words.mjs merges them into the scoring words.
 """
 import re
 import sqlite3
@@ -61,6 +62,6 @@ gb_extra = sorted(
     and "A" not in spell.get(w, ()) and groups.get(w, set()) & group_us_known)
 
 (root / "words" / "us-only.txt").write_text("\n".join(us_only) + "\n")
-(root / "words" / "gb-extra.txt").write_text("\n".join(gb_extra) + "\n")
+(root / "tools" / "gb-extra.txt").write_text("\n".join(gb_extra) + "\n")
 print(f"us-only.txt: {len(us_only)} words")
 print(f"gb-extra.txt: {len(gb_extra)} words")

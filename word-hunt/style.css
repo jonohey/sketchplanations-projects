@@ -1260,6 +1260,15 @@ html[data-daily-boot="ready"] .daily-new,
   color: var(--ink-soft);
 }
 
+.obscure {
+  margin-top: 8px;
+}
+
+.obscure summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
 /* ---------- bottom bar ---------- */
 
 .bar {
@@ -1604,11 +1613,6 @@ dialog p {
   margin-top: 4px;
 }
 
-.extra-sample {
-  color: var(--extra);
-  font-weight: 600;
-}
-
 .scoring {
   border-collapse: collapse;
   width: 100%;
@@ -1646,7 +1650,8 @@ kbd {
   color: var(--ink-soft);
 }
 
-.credit a {
+.credit a,
+.feedback a {
   color: inherit;
 }
 

@@ -1,0 +1,4 @@
+# Hand-picked obscure words. Each one still scores when found, but is left out
+# of the word count and listed under "obscure" when missed words are revealed.
+# Use it to demote a word that feels too rare, or to add a rare word the
+# dictionary lacks. One lowercase word per line. Read when the game loads.

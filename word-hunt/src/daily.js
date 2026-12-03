@@ -10,6 +10,7 @@ import {
   rollBoard,
   hasGoodVowelMix,
   solve,
+  countCommon,
   minWordsOnBoard,
 } from "./logic.js";
 
@@ -147,7 +148,7 @@ export function rollDailyBoard(dateStr, dict, rand = dailyRng(dateStr)) {
     const tiles = rollBoard(DAILY_SIZE, rand);
     if (!hasGoodVowelMix(tiles)) continue;
     const solution = solve(tiles, DAILY_SIZE, dict, DAILY_MIN_WORD, DAILY_BRITISH);
-    if (solution.length >= minWords) return { tiles, solution };
+    if (countCommon(solution, dict) >= minWords) return { tiles, solution };
   }
   const tiles = rollBoard(DAILY_SIZE, rand);
   return {

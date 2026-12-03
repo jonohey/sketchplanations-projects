@@ -11,6 +11,8 @@ import {
   scoreWord,
   decodeWords,
   makeDictionary,
+  isCommon,
+  countCommon,
   lookup,
   hasPrefix,
   pathWord,
@@ -96,15 +98,47 @@ test("solve finds every dictionary word on the board", () => {
   assert.deepEqual(words.sort(), ["cat", "quit", "quite", "tac"].sort());
 });
 
-test("shipped word list loads and has common words", () => {
-  const url = new URL("../words/words.txt", import.meta.url);
-  const words = decodeWords(readFileSync(url, "utf8"));
-  assert.ok(words.length > 170000);
-  for (let i = 1; i < words.length; i++) assert.ok(words[i - 1] < words[i], `unsorted at ${i}`);
-  const dict = makeDictionary(words, readFileSync(new URL("../words/extra.txt", import.meta.url), "utf8").split("\n"));
-  for (const w of ["cats", "quiet", "jumped", "boxes", "colour"]) assert.equal(lookup(dict, w).kind, "word", w);
+test("shipped word lists load, with common and obscure words", () => {
+  const read = (f) => readFileSync(new URL(`../words/${f}`, import.meta.url), "utf8");
+  const common = decodeWords(read("words.txt"));
+  const obscure = decodeWords(read("obscure.txt"));
+  for (const list of [common, obscure]) {
+    for (let i = 1; i < list.length; i++) assert.ok(list[i - 1] < list[i], `unsorted at ${i}`);
+  }
+  const dict = makeDictionary(common, read("extra.txt").split("\n"), {
+    obscure,
+    customCommon: read("custom-common.txt").split("\n"),
+    customObscure: read("custom-obscure.txt").split("\n"),
+    customRemoved: read("custom-removed.txt").split("\n"),
+  });
+  assert.ok(dict.words.length > 170000);
+  for (const w of ["cats", "quiet", "jumped", "boxes", "colour", "favourite", "ramen", "tikka"]) {
+    assert.equal(lookup(dict, w).kind, "word", w);
+    assert.ok(isCommon(dict, w), `${w} is common`);
+  }
+  for (const w of ["qoph", "zaffars", "gomeril"]) {
+    assert.equal(lookup(dict, w).kind, "word", `${w} still scores`);
+    assert.ok(!isCommon(dict, w), `${w} is obscure`);
+  }
   assert.equal(lookup(dict, "london").kind, "name");
   assert.equal(lookup(dict, "selfie").kind, "slang");
+});
+
+test("custom lists add, promote, demote and remove words", () => {
+  const dict = makeDictionary(["cat", "dog"], ["Rex", "yeet"], {
+    obscure: ["qoph", "zarf"],
+    customCommon: ["# comment", "ramen", "zarf", ""],
+    customObscure: ["dog", "xyst"],
+    customRemoved: ["cat", "qoph", "yeet"],
+  });
+  assert.ok(isCommon(dict, "ramen") && dict.set.has("ramen"), "added");
+  assert.ok(isCommon(dict, "zarf"), "promoted");
+  assert.ok(!isCommon(dict, "dog") && dict.set.has("dog"), "demoted, still scores");
+  assert.ok(!isCommon(dict, "xyst") && dict.set.has("xyst"), "added as obscure");
+  for (const w of ["cat", "qoph", "yeet"]) assert.equal(lookup(dict, w).kind, null, `${w} removed`);
+  assert.equal(lookup(dict, "rex").kind, "name");
+  assert.deepEqual(dict.words, ["dog", "ramen", "xyst", "zarf"], "sorted for prefix search");
+  assert.equal(countCommon(["ramen", "zarf", "dog", "xyst"], dict), 2);
 });
 
 test("boards round-trip through share codes", () => {
@@ -191,14 +225,14 @@ test("findAllPaths lists every route for a word", () => {
 test("British English mode blocks American spellings", () => {
   const dict = makeDictionary(["cat", "color", "colour", "tire"], [], {
     usOnly: ["color"],
-    gbExtra: ["favourite"],
+    obscure: ["favourite"],
   });
   assert.equal(lookup(dict, "color", true).kind, "us");
   assert.equal(lookup(dict, "color", false).kind, "word");
   assert.equal(lookup(dict, "colour", true).kind, "word");
-  assert.equal(lookup(dict, "favourite", true).kind, "word", "British additions count");
+  assert.equal(lookup(dict, "favourite", true).kind, "word", "merged words count");
   assert.equal(lookup(dict, "favourite", false).kind, "word", "in both modes");
-  assert.ok(hasPrefix(dict.words, "favo"), "additions stay sorted for prefix search");
+  assert.ok(hasPrefix(dict.words, "favo"), "merged words stay sorted for prefix search");
 
   // c o l
   // r o u
@@ -219,7 +253,7 @@ test("share links carry the spelling rule", () => {
 test("shipped spelling lists look right", () => {
   const read = (f) => readFileSync(new URL(`../words/${f}`, import.meta.url), "utf8").split("\n");
   const us = new Set(read("us-only.txt"));
-  const gb = new Set(read("gb-extra.txt"));
+  const gb = new Set(readFileSync(new URL("../tools/gb-extra.txt", import.meta.url), "utf8").split("\n"));
   for (const w of ["color", "center", "realize", "traveled", "theater", "analyze"]) assert.ok(us.has(w), w);
   for (const w of ["colour", "centre", "realise", "travelled", "program", "tire", "stipule"]) {
     assert.ok(!us.has(w), `${w} should not be blocked`);

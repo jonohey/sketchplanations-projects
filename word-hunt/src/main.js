@@ -9,6 +9,8 @@ import {
   scoreWord,
   decodeWords,
   makeDictionary,
+  isCommon,
+  countCommon,
   lookup,
   pathWord,
   findPath,
@@ -75,6 +77,9 @@ const els = {
   missed: $("missed"),
   missedGroup: $("missed-group"),
   missedLabel: $("missed-label"),
+  obscureMore: $("obscure-more"),
+  obscureLabel: $("obscure-label"),
+  obscure: $("obscure"),
   score: $("score"),
   scoreUnit: $("score-unit"),
   count: $("count"),
@@ -207,20 +212,28 @@ async function loadDictionary() {
       fetch(path)
         .then((r) => (r.ok ? r.text() : ""))
         .catch(() => "");
-    const [wordsText, extraText, usText, gbText, usWordsText] = await Promise.all([
-      fetch("words/words.txt").then((r) => {
-        if (!r.ok) throw new Error(`words.txt ${r.status}`);
-        return r.text();
-      }),
-      optional("words/extra.txt"),
-      optional("words/us-only.txt"),
-      optional("words/gb-extra.txt"),
-      optional("words/us-words.txt"),
-    ]);
-    dict = makeDictionary(decodeWords(wordsText), extraText.split("\n"), {
-      usOnly: usText.split("\n"),
-      gbExtra: gbText.split("\n"),
-      usWords: usWordsText.split("\n"),
+    const lines = (path) => optional(path).then((t) => t.split("\n"));
+    const [wordsText, obscureText, extra, usOnly, usWords, customCommon, customObscure, customRemoved] =
+      await Promise.all([
+        fetch("words/words.txt").then((r) => {
+          if (!r.ok) throw new Error(`words.txt ${r.status}`);
+          return r.text();
+        }),
+        optional("words/obscure.txt"),
+        lines("words/extra.txt"),
+        lines("words/us-only.txt"),
+        lines("words/us-words.txt"),
+        lines("words/custom-common.txt"),
+        lines("words/custom-obscure.txt"),
+        lines("words/custom-removed.txt"),
+      ]);
+    dict = makeDictionary(decodeWords(wordsText), extra, {
+      obscure: decodeWords(obscureText),
+      usOnly,
+      usWords,
+      customCommon,
+      customObscure,
+      customRemoved,
     });
   } catch (err) {
     console.error(err);
@@ -256,7 +269,7 @@ function newBoard(size, minLen, british) {
     if (!hasGoodVowelMix(tiles)) continue;
     if (!dict) return { tiles, solution: null };
     const solution = solve(tiles, size, dict, minLen, british);
-    if (solution.length >= minWordsOnBoard(size, minLen)) return { tiles, solution };
+    if (countCommon(solution, dict) >= minWordsOnBoard(size, minLen)) return { tiles, solution };
   }
   const tiles = rollBoard(size);
   return { tiles, solution: dict ? solve(tiles, size, dict, minLen, british) : null };
@@ -541,9 +554,9 @@ function renderTally() {
   els.score.textContent = game.score;
   els.scoreUnit.textContent = game.score === 1 ? "point" : "points";
   const showTotal = settings.showCount && game.solution;
-  els.count.textContent = showTotal
-    ? `${scoring} of ${plural(game.solution.length, "word")}`
-    : plural(scoring, "word");
+  // The total is the common words, plus any obscure ones you've found.
+  const total = showTotal && game.solution.filter((w) => isCommon(dict, w) || game.found.has(w)).length;
+  els.count.textContent = showTotal ? `${scoring} of ${plural(total, "word")}` : plural(scoring, "word");
   if (game.target !== null) {
     const t = document.createElement("span");
     t.className = "target" + (game.beaten ? " beaten" : "");
@@ -1125,11 +1138,14 @@ function endGame(reason) {
 
 function renderMissed() {
   if (!game.solution) return;
-  const missed = game.solution.filter((w) => !game.found.has(w));
+  const missed = game.solution.filter((w) => !game.found.has(w) && isCommon(dict, w));
+  const obscure = game.solution.filter((w) => !game.found.has(w) && !isCommon(dict, w));
   els.missedLabel.textContent = missed.length ? `Missed (${missed.length})` : "You found them all!";
-  const frag = document.createDocumentFragment();
-  for (const w of missed) frag.append(makeChip(w));
-  els.missed.replaceChildren(frag);
+  els.missed.replaceChildren(...missed.map(makeChip));
+  els.obscureLabel.textContent = plural(obscure.length, "more obscure word");
+  els.obscure.replaceChildren(...obscure.map(makeChip));
+  els.obscureMore.open = false;
+  els.obscureMore.hidden = !obscure.length;
   els.missedGroup.hidden = false;
   els.empty.hidden = true;
   els.missedGroup.scrollIntoView({ block: "start", behavior: "smooth" });
