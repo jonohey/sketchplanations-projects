@@ -38,6 +38,7 @@ import {
   decodeWords,
   makeDictionary,
   hasGoodVowelMix,
+  countCommon,
   minWordsOnBoard,
 } from "../src/logic.js";
 
@@ -58,9 +59,12 @@ function memoryStore(start = {}) {
 function shippedDict() {
   const read = (f) => readFileSync(new URL(`../words/${f}`, import.meta.url), "utf8");
   return makeDictionary(decodeWords(read("words.txt")), read("extra.txt").split("\n"), {
+    obscure: decodeWords(read("obscure.txt")),
     usOnly: read("us-only.txt").split("\n"),
-    gbExtra: read("gb-extra.txt").split("\n"),
     usWords: read("us-words.txt").split("\n"),
+    customCommon: read("custom-common.txt").split("\n"),
+    customObscure: read("custom-obscure.txt").split("\n"),
+    customRemoved: read("custom-removed.txt").split("\n"),
   });
 }
 
@@ -173,7 +177,7 @@ test("the same date always rolls the same 4x4 board with enough words", () => {
   assert.deepEqual(a.tiles, b.tiles);
   assert.equal(a.tiles.length, 16);
   assert.ok(hasGoodVowelMix(a.tiles));
-  assert.ok(a.solution.length >= minWordsOnBoard(4, 4));
+  assert.ok(countCommon(a.solution, dict) >= minWordsOnBoard(4, 4));
   // Frozen snapshot: if this fails, the seed, dice or word-count filter changed.
   assert.deepEqual(a.tiles, [
     "e", "w", "e", "t", "l", "o", "p", "a", "h", "y", "i", "r", "e", "i", "t", "t",
@@ -200,7 +204,8 @@ test("a year of daily boards are all playable 4x4s", () => {
     const { tiles, solution } = rollDailyBoard(d, dict);
     assert.equal(tiles.length, 16, d);
     assert.ok(hasGoodVowelMix(tiles), d);
-    assert.ok(solution.length >= min, `${d} has ${solution.length} words`);
+    const common = countCommon(solution, dict);
+    assert.ok(common >= min, `${d} has ${common} common words`);
     seen.add(tiles.join(""));
   }
   assert.ok(seen.size > 300, "almost every day should be a distinct board");

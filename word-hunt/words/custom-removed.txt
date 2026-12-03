@@ -1,0 +1,2 @@
+# Words that never count: not scoring, not names, not slang. Use sparingly.
+# One lowercase word per line. Read when the game loads.

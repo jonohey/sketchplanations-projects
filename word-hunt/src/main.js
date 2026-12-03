@@ -9,6 +9,8 @@ import {
   scoreWord,
   decodeWords,
   makeDictionary,
+  isCommon,
+  countCommon,
   lookup,
   pathWord,
   findPath,
@@ -75,6 +77,9 @@ const els = {
   missed: $("missed"),
   missedGroup: $("missed-group"),
   missedLabel: $("missed-label"),
+  obscureMore: $("obscure-more"),
+  obscureLabel: $("obscure-label"),
+  obscure: $("obscure"),
   score: $("score"),
   scoreUnit: $("score-unit"),
   count: $("count"),
@@ -207,24 +212,33 @@ async function loadDictionary() {
       fetch(path)
         .then((r) => (r.ok ? r.text() : ""))
         .catch(() => "");
-    const [wordsText, extraText, usText, gbText, usWordsText] = await Promise.all([
-      fetch("words/words.txt").then((r) => {
-        if (!r.ok) throw new Error(`words.txt ${r.status}`);
-        return r.text();
-      }),
-      optional("words/extra.txt"),
-      optional("words/us-only.txt"),
-      optional("words/gb-extra.txt"),
-      optional("words/us-words.txt"),
-    ]);
-    dict = makeDictionary(decodeWords(wordsText), extraText.split("\n"), {
-      usOnly: usText.split("\n"),
-      gbExtra: gbText.split("\n"),
-      usWords: usWordsText.split("\n"),
+    const lines = (path) => optional(path).then((t) => t.split("\n"));
+    const [wordsText, obscureText, extra, usOnly, usWords, customCommon, customObscure, customRemoved] =
+      await Promise.all([
+        fetch("words/words.txt").then((r) => {
+          if (!r.ok) throw new Error(`words.txt ${r.status}`);
+          return r.text();
+        }),
+        optional("words/obscure.txt"),
+        lines("words/extra.txt"),
+        lines("words/us-only.txt"),
+        lines("words/us-words.txt"),
+        lines("words/custom-common.txt"),
+        lines("words/custom-obscure.txt"),
+        lines("words/custom-removed.txt"),
+      ]);
+    dict = makeDictionary(decodeWords(wordsText), extra, {
+      obscure: decodeWords(obscureText),
+      usOnly,
+      usWords,
+      customCommon,
+      customObscure,
+      customRemoved,
     });
   } catch (err) {
     console.error(err);
     dictFailed = true;
+    setWaiting(false);
     pendingDailyStart = false;
     if (els.dailyGo) {
       els.dailyGo.textContent = game.dailyPhase === "resume" ? "Resume" : "Start";
@@ -240,6 +254,8 @@ async function loadDictionary() {
     if (game.tiles.length) buildBoard();
     renderDailyOverlay();
     if (pendingDailyStart) startDailyRound();
+  } else if (!game.tiles.length) {
+    dealWaitingBoard();
   } else {
     game.solution = solve(game.tiles, game.size, dict, game.minWord, game.british);
   }
@@ -250,16 +266,40 @@ async function loadDictionary() {
 // ------------------------------------------------------------- new games
 
 function newBoard(size, minLen, british) {
-  // With the dictionary loaded, toss again until the board has enough words.
+  // No letters until the word list is in: dealWaitingBoard() deals once it
+  // loads, so every board gets the "enough words" check.
+  if (!dict) return { tiles: [], solution: null };
+  // Toss again until the board has enough words.
   for (let attempt = 0; attempt < 40; attempt++) {
     const tiles = rollBoard(size);
     if (!hasGoodVowelMix(tiles)) continue;
-    if (!dict) return { tiles, solution: null };
     const solution = solve(tiles, size, dict, minLen, british);
-    if (solution.length >= minWordsOnBoard(size, minLen)) return { tiles, solution };
+    if (countCommon(solution, dict) >= minWordsOnBoard(size, minLen)) return { tiles, solution };
   }
   const tiles = rollBoard(size);
-  return { tiles, solution: dict ? solve(tiles, size, dict, minLen, british) : null };
+  return { tiles, solution: solve(tiles, size, dict, minLen, british) };
+}
+
+/** Deal the practice board that was waiting for the word list. */
+function dealWaitingBoard() {
+  setWaiting(false);
+  Object.assign(game, newBoard(game.size, game.minWord, game.british));
+  buildBoard();
+  tossTiles();
+  startTimer();
+}
+
+/** The empty board pulses gently while it waits for the word list. */
+function setWaiting(on) {
+  els.board.classList.toggle("waiting", on);
+  els.board.toggleAttribute("aria-busy", on);
+}
+
+/** Restart the toss animation as the tiles land. */
+function tossTiles() {
+  els.board.classList.remove("rolling");
+  void els.board.offsetWidth;
+  els.board.classList.add("rolling");
 }
 
 function restoreFound(saved) {
@@ -387,19 +427,23 @@ function newGame(shared = null, opts = {}) {
     restoreFound(snapshot);
   }
   showMessage("", "");
+  // A practice board waits for the word list before dealing.
+  const waitingForWords = !daily && !tiles.length;
+  setWaiting(waitingForWords && !dictFailed);
   renderMode();
   renderTally();
   const resumeMs =
     dailyPhase === "playing" || dailyPhase === "resume" ? run.remaining : null;
-  startTimer(resumeMs);
+  if (waitingForWords) {
+    stopTicking();
+    els.clock.hidden = true;
+  } else startTimer(resumeMs);
   if (dailyPhase === "playing" && run.paused) pauseByPlayer();
   renderDailyOverlay();
   document.documentElement.classList.add("app-ready");
   document.documentElement.removeAttribute("data-daily-boot");
 
-  els.board.classList.remove("rolling");
-  void els.board.offsetWidth; // restart the toss animation
-  els.board.classList.add("rolling");
+  tossTiles();
 
   if (finishedFromRun) {
     saveDailyResult(game.dailyDate, resultFromGame(game));
@@ -541,16 +585,16 @@ function renderTally() {
   els.score.textContent = game.score;
   els.scoreUnit.textContent = game.score === 1 ? "point" : "points";
   const showTotal = settings.showCount && game.solution;
-  els.count.textContent = showTotal
-    ? `${scoring} of ${plural(game.solution.length, "word")}`
-    : plural(scoring, "word");
+  // The total is the common words, plus any obscure ones you've found.
+  const total = showTotal && game.solution.filter((w) => isCommon(dict, w) || game.found.has(w)).length;
+  els.count.textContent = showTotal ? `${scoring} of ${plural(total, "word")}` : plural(scoring, "word");
   if (game.target !== null) {
     const t = document.createElement("span");
     t.className = "target" + (game.beaten ? " beaten" : "");
     t.textContent = game.beaten ? `Beat ${game.target}!` : `${game.target} to beat`;
     els.count.append(" · ", t);
   }
-  els.reveal.hidden = game.mode === "daily" || !settings.showCount || game.over;
+  els.reveal.hidden = game.mode === "daily" || !settings.showCount || game.over || !game.tiles.length;
 }
 
 /** A word chip: a button that opens the word's definition. */
@@ -1125,11 +1169,14 @@ function endGame(reason) {
 
 function renderMissed() {
   if (!game.solution) return;
-  const missed = game.solution.filter((w) => !game.found.has(w));
+  const missed = game.solution.filter((w) => !game.found.has(w) && isCommon(dict, w));
+  const obscure = game.solution.filter((w) => !game.found.has(w) && !isCommon(dict, w));
   els.missedLabel.textContent = missed.length ? `Missed (${missed.length})` : "You found them all!";
-  const frag = document.createDocumentFragment();
-  for (const w of missed) frag.append(makeChip(w));
-  els.missed.replaceChildren(frag);
+  els.missed.replaceChildren(...missed.map(makeChip));
+  els.obscureLabel.textContent = plural(obscure.length, "more obscure word");
+  els.obscure.replaceChildren(...obscure.map(makeChip));
+  els.obscureMore.open = false;
+  els.obscureMore.hidden = !obscure.length;
   els.missedGroup.hidden = false;
   els.empty.hidden = true;
   els.missedGroup.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -1822,6 +1869,7 @@ $("btn-share").addEventListener("click", async () => {
     await copyDailyShare();
     return;
   }
+  if (!game.tiles.length) return; // still waiting for the word list
   const link = shareLink();
   let copied = false;
   try {

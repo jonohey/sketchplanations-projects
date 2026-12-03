@@ -1,0 +1,56 @@
+# Hand-picked common words. Each one scores and counts as common: it shows in
+# "Missed" and the word count, and helps a board pass the "enough words" check.
+# Use it to add a word the dictionary lacks (ramen) or to promote an obscure
+# one. One lowercase word per line, plurals listed separately. Read when the
+# game loads, so no rebuild is needed. See also custom-obscure.txt and
+# custom-removed.txt.
+bento
+bentos
+bhaji
+bhajis
+biryani
+biryanis
+bulgogi
+chai
+chais
+edamame
+gyoza
+gyozas
+katsu
+korma
+kormas
+laksa
+laksas
+lassi
+lassis
+masala
+masalas
+matcha
+mochi
+mochis
+pakora
+pakoras
+paneer
+panko
+pho
+phos
+poppadom
+poppadoms
+poppadum
+poppadums
+raita
+raitas
+ramen
+ramens
+sambal
+sambals
+soba
+sobas
+tikka
+tikkas
+udon
+udons
+umami
+umamis
+yuzu
+yuzus

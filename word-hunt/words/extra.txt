@@ -1602,7 +1602,6 @@ Anselmian
 Anser
 Anseres
 Anseriformes
-Anserinae
 Antaean
 Antaeus
 Antaimerina
@@ -6122,7 +6121,6 @@ Cratinean
 Cravenette
 Crawthumper
 Crax
-Cree
 Crenothrix
 Creodonta
 Creolin
@@ -12710,7 +12708,6 @@ Kyurin
 Kyurinish
 Laaibah
 Laban
-Labiatae
 Labidura
 Labiduridae
 Laboulbenia
@@ -19491,7 +19488,6 @@ Rasselas
 Rastaban
 Rastus
 Rathnakumar
-Ratitae
 Rattus
 Raul
 Rauraci
@@ -19575,7 +19571,6 @@ Remijia
 Remoboth
 Remus
 Remy
-Ren
 Renae
 Renaissancist
 Renaissant

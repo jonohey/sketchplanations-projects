@@ -106,28 +106,53 @@ export function decodeWords(text) {
 
 /**
  * The dictionary: a sorted word array (for prefix search), a Set for exact
- * lookups, and the zero-point extras (lowercase → display form).
+ * lookups, the obscure subset, and the zero-point extras (lowercase → display
+ * form). `words` are the common scoring words; `obscure` words score too but
+ * aren't counted. The custom lists (words/custom-*.txt) are hand edits applied
+ * on top: added or promoted common words, added or demoted obscure words, and
+ * words that never count.
  */
-export function makeDictionary(words, extraLines = [], spelling = {}) {
-  const { usOnly = [], gbExtra = [], usWords = [] } = spelling;
-  // British spellings the main list lacks (favourite, pyjama) count in both
-  // modes, so merge them in, keeping the list sorted for prefix search.
-  const added = gbExtra.map((w) => w.trim()).filter(Boolean);
-  const all = added.length ? [...new Set([...words, ...added])].sort() : words;
-  const set = new Set(all);
+export function makeDictionary(words, extraLines = [], lists = {}) {
+  const {
+    obscure = [],
+    usOnly = [],
+    usWords = [],
+    customCommon = [],
+    customObscure = [],
+    customRemoved = [],
+  } = lists;
+  const clean = (list) =>
+    list.map((w) => w.trim().toLowerCase()).filter((w) => w && !w.startsWith("#"));
+  const removed = new Set(clean(customRemoved));
+  const promoted = new Set(clean(customCommon));
+  const obscureSet = new Set([...obscure, ...clean(customObscure)].filter((w) => !promoted.has(w) && !removed.has(w)));
+  // Keep the merged list sorted for prefix search.
+  const all = [...new Set([...words, ...obscureSet, ...promoted])].filter((w) => !removed.has(w)).sort();
   const extras = new Map();
   for (const line of extraLines) {
     const w = line.trim();
-    if (w) extras.set(w.toLowerCase(), w);
+    if (w && !removed.has(w.toLowerCase())) extras.set(w.toLowerCase(), w);
   }
-  const clean = (list) => list.map((w) => w.trim()).filter((w) => w && !w.startsWith("#"));
   return {
     words: all,
-    set,
+    set: new Set(all),
+    obscure: obscureSet,
     extras,
     usOnly: new Set(clean(usOnly)), // American spellings (color): no points in British mode
     usWords: new Set(clean(usWords)), // American words (faucet): score, with a flag
   };
+}
+
+/** Is this scoring word one most players would know? */
+export function isCommon(dict, word) {
+  return !dict.obscure?.has(word);
+}
+
+/** How many of these words are common. */
+export function countCommon(words, dict) {
+  let n = 0;
+  for (const w of words) if (isCommon(dict, w)) n++;
+  return n;
 }
 
 /** Is any word in the sorted list starting with `prefix`? (binary search) */
@@ -239,11 +264,11 @@ export function solve(tiles, size, dict, minLen = MIN_WORD, british = false) {
   return [...found].sort((a, b) => b.length - a.length || (a < b ? -1 : 1));
 }
 
-/** Minimum number of findable words for a board to feel worth playing,
- *  by grid size, set near the 10th percentile of random tosses. */
+/** Minimum number of findable common words for a board to feel worth
+ *  playing, by grid size, set near the 10th percentile of random tosses. */
 const MIN_WORDS_ON_BOARD = {
-  3: { 3: 12, 4: 45, 5: 120, 6: 220 }, // 3-letter words allowed
-  4: { 3: 6, 4: 28, 5: 80, 6: 160 }, // 4+ letters only
+  3: { 3: 7, 4: 30, 5: 70, 6: 140 }, // 3-letter words allowed
+  4: { 3: 3, 4: 15, 5: 40, 6: 85 }, // 4+ letters only
 };
 
 export function minWordsOnBoard(size, minLen = DEFAULT_MIN_WORD) {

@@ -1150,6 +1150,15 @@ html[data-daily-boot="ready"] .daily-new,
   from { transform: rotate(-30deg) scale(0.4); opacity: 0; }
 }
 
+/* Waiting for the word list before dealing: a gentle pulse, only if it's slow. */
+.board.waiting {
+  animation: waiting 0.9s ease-in-out 0.4s infinite alternate;
+}
+
+@keyframes waiting {
+  to { opacity: 0.55; }
+}
+
 @keyframes shake {
   25% { transform: translateX(-5px); }
   75% { transform: translateX(5px); }
@@ -1258,6 +1267,15 @@ html[data-daily-boot="ready"] .daily-new,
 
 .chips.missed li {
   color: var(--ink-soft);
+}
+
+.obscure {
+  margin-top: 8px;
+}
+
+.obscure summary {
+  width: fit-content;
+  cursor: pointer;
 }
 
 /* ---------- bottom bar ---------- */
@@ -1604,11 +1622,6 @@ dialog p {
   margin-top: 4px;
 }
 
-.extra-sample {
-  color: var(--extra);
-  font-weight: 600;
-}
-
 .scoring {
   border-collapse: collapse;
   width: 100%;
@@ -1646,7 +1659,8 @@ kbd {
   color: var(--ink-soft);
 }
 
-.credit a {
+.credit a,
+.feedback a {
   color: inherit;
 }
 
