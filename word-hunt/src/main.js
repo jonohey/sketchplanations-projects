@@ -473,7 +473,7 @@ function newGame(shared = null, opts = {}) {
     els.dailyGo.focus({ preventScroll: true });
   } else if (dailyPhase === "ready") {
     showMessage("", "");
-    announce(`Word Hunt. Today's 4 by 4, one minute. Start, or Just play.`);
+    announce(`Word Hunt. Today's 4 by 4, one minute. Start, or Practice.`);
     els.dailyGo.focus({ preventScroll: true });
   }
 }

@@ -118,7 +118,7 @@ test("first load of the day opens Daily unless it's done, skipped, or later", ()
   assert.equal(
     shouldOpenDailyOnLoad({ today, result: null, run: null, skippedDate: today }),
     false,
-    "Just play today → practice",
+    "Practice today → practice",
   );
   assert.equal(
     shouldOpenDailyOnLoad({
@@ -138,7 +138,7 @@ test("first load of the day opens Daily unless it's done, skipped, or later", ()
       skippedDate: today,
     }),
     false,
-    "Just play after starting goes to practice; calendar is the way back",
+    "Practice after starting goes to practice; calendar is the way back",
   );
   assert.equal(
     shouldOpenDailyOnLoad({
@@ -265,7 +265,7 @@ test("the first daily result for a date sticks", () => {
   assert.equal(getDailyResult("2026-12-03", store), null);
 });
 
-test("Just play remembers the skip for that date only", () => {
+test("Practice remembers the skip for that date only", () => {
   const store = memoryStore();
   assert.equal(loadDailySkip(store), null);
   skipDaily("2026-12-02", store);
