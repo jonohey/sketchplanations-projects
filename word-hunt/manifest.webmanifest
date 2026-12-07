@@ -1,7 +1,7 @@
 {
   "name": "Word Hunt",
   "short_name": "Word Hunt",
-  "description": "Join letters to find words. A Sketchplanations experiment.",
+  "description": "Join letters to find words.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
