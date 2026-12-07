@@ -12,7 +12,6 @@ biryani
 biryanis
 bulgogi
 chai
-chais
 edamame
 gyoza
 gyozas
@@ -20,7 +19,6 @@ katsu
 korma
 kormas
 laksa
-laksas
 lassi
 lassis
 masala
@@ -33,7 +31,6 @@ pakoras
 paneer
 panko
 pho
-phos
 poppadom
 poppadoms
 poppadum
@@ -41,16 +38,10 @@ poppadums
 raita
 raitas
 ramen
-ramens
 sambal
 sambals
 soba
-sobas
 tikka
-tikkas
 udon
-udons
 umami
-umamis
 yuzu
-yuzus
