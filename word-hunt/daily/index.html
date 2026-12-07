@@ -4,11 +4,14 @@
   <meta charset="utf-8" />
   <title>Word Hunt Daily</title>
   <meta name="robots" content="noindex, nofollow" />
-  <!-- /word-hunt/daily is a short address for today's puzzle. -->
-  <meta http-equiv="refresh" content="0; url=/word-hunt/?d=today" />
-  <script>location.replace("/word-hunt/?d=today");</script>
+  <!-- …/word-hunt/daily is a short address for today's puzzle. Work out the
+       game's folder from this address, because the site isn't always served
+       from the root (GitHub Pages adds /sketchplanations-projects/). -->
+  <script>
+    location.replace(location.pathname.replace(/daily\/?(index\.html)?$/, "") + "?d=today");
+  </script>
 </head>
 <body>
-  <p><a href="/word-hunt/?d=today">Today’s Word Hunt</a></p>
+  <p><a href="../?d=today">Today’s Word Hunt</a></p>
 </body>
 </html>
