@@ -1572,6 +1572,15 @@ dialog p {
   background: var(--tray);
   box-shadow: 2px 3px 0 var(--shadow);
   pointer-events: none;
+  position: relative;
+}
+
+/* The word's path, drawn like the game's trail over the tiles (inside the
+   tray's padding, so each tile's centre is a whole step apart). */
+.demo-board .trail {
+  inset: 7px;
+  width: auto;
+  height: auto;
 }
 
 .demo-board span {
@@ -1594,6 +1603,15 @@ dialog p {
 .demo-board .on {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* Softer letters off the path, so the example word stands out. */
+.demo-board span:not(.on) {
+  color: color-mix(in srgb, var(--tile-ink) 55%, var(--tile));
+}
+
+[data-theme="contrast"] .demo-board span:not(.on) {
+  color: var(--tile-ink);
 }
 
 .demo figcaption {

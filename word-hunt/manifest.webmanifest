@@ -1,7 +1,7 @@
 {
   "name": "Word Hunt",
   "short_name": "Word Hunt",
-  "description": "Trace words across a fresh toss of letter dice. A Sketchplanations experiment.",
+  "description": "Join letters to find words. A Sketchplanations experiment.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

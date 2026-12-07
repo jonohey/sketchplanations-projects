@@ -1,6 +1,6 @@
 # Word Hunt
 
-Trace words across a fresh toss of letter dice. Drag through touching tiles
+Join letters to find words. Drag through touching tiles
 (sides and diagonals, no reusing or skipping a tile), let go to play the word.
 
 - Practice: grids from 3×3 to 6×6, untimed or 1 / 2 / 3 minute timer, reroll whenever you like

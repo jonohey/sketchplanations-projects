@@ -1,7 +1,7 @@
 {
   "name": "word-hunt",
   "version": "0.1.0",
-  "description": "Trace words across a fresh toss of letter dice. A Sketchplanations experiment.",
+  "description": "Join letters to find words. A Sketchplanations experiment.",
   "private": true,
   "type": "module",
   "scripts": {
