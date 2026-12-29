@@ -225,7 +225,7 @@ export function sketchPage(sketch, { newer, older }, uids) {
   <div class="hang" style="--ratio:${sketch.ratio.toFixed(3)}">
     <a class="frame" href="${esc(wide)}" data-zoom>${picture(sketch, { sizes: "(min-width: 1024px) 50vw, 100vw", priority: true, className: "main-sketch" })}</a>
     <ul class="actions">
-      <li><a class="button" href="${esc(imageUrl(sketch.image, 1600, { dl: fileName, fm: "png" }))}" data-download>Download</a></li>
+      <li><a class="button" href="${esc(imageUrl(sketch.image, 1600, { dl: `${fileName}.png`, fm: "png" }))}" data-download>Download</a></li>
       <li><button class="button quiet" data-copy-image="${esc(imageUrl(sketch.image, 1600, { fm: "png" }))}" hidden>Copy image</button></li>
       <li><button class="button quiet" data-share hidden>Share</button></li>
       ${sketch.podcast ? `<li><a class="button quiet" href="${esc(sketch.podcast)}">Listen</a></li>` : ""}
