@@ -1,0 +1,12 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "npm --prefix new-site run build",
+  "outputDirectory": ".",
+  "headers": [
+    {
+      "source": "/gallery/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    }
+  ]
+}

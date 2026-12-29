@@ -31,8 +31,9 @@ Run the checks the change could plausibly break. Skip only what you can justify 
   - Word Hunt → `npm test` in `word-hunt/`
   - Echo Tower → `npm test` in `echo-tower/`
   - Ofman Quadrant → `npm run build` in `ofman-quadrant/app/` (no test script)
+  - New site trial → `npm test` and `npm run build` in `new-site/`
   - First Godot game → no automated tests; sanity-check `first-game-test-1/index.html` still loads
-- **Build:** Word Hunt and Echo Tower have no build. Ofman Quadrant: `npm run build` in `ofman-quadrant/app/`.
+- **Build:** Word Hunt and Echo Tower have no build. New site trial: `npm run build` in `new-site/` (Vercel runs it on every deploy, via the root `vercel.json`). Ofman Quadrant: `npm run build` in `ofman-quadrant/app/`.
 - **Contrast:** Word Hunt colour work must keep `word-hunt/tests/themes.test.js` passing (WCAG AA).
 
 **When unsure, run the check.** A skipped check must be one you can justify from the diff alone; if the change touches anything you can’t classify, or mixes docs with code, run the full set for that project.
